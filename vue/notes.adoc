@@ -10664,3 +10664,398 @@ export default {
 _Note:_ I left the `mapGetters` because to me it's an easier wiring up, but for now
 we are still adding another layer of a `computed` property to get to the store's
 getters for the `coaches` module.
+
+=== Working on the Coaches List and List Items
+
+Basically, try to always remember this principle: **We should aim at making reusable
+and small components**. So separate into different components. Don't make one component
+for a whole thing.
+
+Basically for each specific item of the coaches list we should render a specific
+component:
+
+```
+<template>
+    <li>
+        <h3>{{ fullName }}</h3>
+        <h4>${{ rate }}/hour</h4>
+        <div>
+            <span v-for="area in areas" :key="area">{{ area }}</span>
+        </div>
+        <div class="actions">
+            <routerLink to="/coaches/c1/contact">Contact</routerLink>
+            <routerLink to="/coaches/c1">View Details</routerLink>
+        </div>
+    </li>
+</template>
+```
+
+**The state for `CoachItem.vue` shouldn't be managed with Vuex**. This is a clear
+case for `props`. So it's good to combine the features, you have to pick the right
+one for the right case.
+
+Notice how we are hard-coding for now, this is just to start things, and to easily
+debug as we are building things.
+
+```
+<script>
+export default {
+    props: ['id', 'firstName', 'lastName', 'rate', 'areas'],
+    computed: {
+        fullName() {
+            return `${this.firstName} ${this.lastName}`;
+        },
+        coachContactLink() {
+            return `/coaches/${this.id}/contact`;
+        },
+        coachDetailsLink() {
+            return `/coaches/${this.id}`;
+        },
+    }
+}
+</script>
+```
+The script basically will take props and then compute specific values based on
+the props.
+
+_Note:_ A good pattern to keep in mind is to keep the route dynamic by not hardcoding
+the path but relying on the oath itself:
+
+```
+coachContactLink() {
+    return `${this.$route.path}${this.id}/contact`;
+},
+coachDetailsLink() {
+    return `${this.$route.path}/${this.id}`;
+},
+```
+**This is entirely optional though**
+
+In any case, we have to now render the items through a `v-for` and pass down all
+the properties that the component requires.
+
+_I noticed that all the properties have to be passed down, but I'm guessing we can
+make things easier and shorter with property passing_
+
+=== Adding a Couple of Base Components (Base Card, Base Button, Base Badge)
+
+We want some shared/highly reusable components to be coded so that we can use them
+for different places of the application. The idea is that they should be generalized.
+
+`Base...` components are king for such a requirement.
+
+```
+<template>
+    <div class="card">
+        <slot></slot>
+    </div>
+</template>
+
+<style scoped>
+.card {
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26);
+    padding: 1rem;
+    margin: 2rem auto;
+    max-width: 40rem;
+}
+</style>
+```
+
+With this, we can register globally the base component:
+
+```
+import { createApp } from 'vue';
+
+import router from './router';
+import App from './App.vue';
+import store from './store/index.js';
+import BaseCard from './components/ui/BaseCard.vue';
+
+const app = createApp(App);
+
+app.use(router);
+app.use(store);
+
+app.component('base-card', BaseCard);
+
+app.mount('#app')
+
+```
+
+With this, anywhere in the app we should be able to use `base-card` as we will.
+
+After that, we can move onto the `BaseButton` because you can notice in the UI
+how there are many links and basic buttons that look ugly, and we can abstract
+a general button component to keep things reusable and maintainable.
+
+And here the button leverages two slots, and some highly defined properties:
+
+```
+<template>
+    <button v-if="!link" :class="mode">
+        <slot></slot>
+    </button>
+    <router-link v-else :class="mode">
+        <slot></slot>
+    </router-link>
+</template>
+
+<script>
+export default {
+    props: {
+        link: {
+            type: Boolean,
+            required: false,
+            default: false
+        },
+        to: {
+            type: String,
+            required: false,
+            default: '/'
+        },
+        mode: {
+            type: String,
+            required: false,
+            default: null
+        }
+    }
+}
+</script>
+
+<style scoped>
+button,
+a {
+    text-decoration: none;
+    padding: 0.75rem 1.5rem;
+    font: inherit;
+    background-color: #3a0061;
+    border: 1px solid #3a0061;
+    color: white;
+    cursor: pointer;
+    border-radius: 30px;
+    margin-right: 0.5rem;
+    display: inline-block;
+}
+
+a:hover,
+a:active,
+button:hover,
+button:active {
+    background-color: #270041;
+    border-color: #270041;
+}
+
+.flat {
+    background-color: transparent;
+    color: #3a0061;
+    border: none;
+}
+
+.outline {
+    background-color: transparent;
+    border-color: #270041;
+    color: #270041;
+}
+
+.flat:hover,
+.flat:active,
+.outline:hover,
+.outline:active {
+    background-color: #edd2ff;
+}
+</style>
+```
+Notice how based on the properties we pass to the button, then the look of the
+button changes, also if it's a link to take to a page or a simple button that
+emits click events. Besides styling targetting both a link and a button.
+
+[IMPORTANT]
+====
+If you get some weird error like:
+
+```
+Uncaught (in promise) TypeError: right-hand side of 'in' should be an object, got undefined
+```
+
+And you are dealing with some form of `router-link`. **Make sure that you have a
+`to` property** If you don't pass that to a link, render will immediately break and
+the error really doesn't help whatsoever.
+====
+
+With the base button we can start replacing things:
+
+.CoachesList.vue
+```
+<base-button mode="outline">Refresh</base-button>
+<base-button link to="/register">Register as a coach</base-button>
+```
+Notice how for a boolean we can just pass `link` and that would be understood
+immediately as "true".
+
+.CoachItem
+```
+<div class="actions">
+    <base-button mode="outline" link :to="coachContactLink">Contact</base-button>
+    <base-button link :to="coachDetailsLink">View Details</base-button>
+</div>
+```
+
+**NOTE:** We have used a bit of VSA. Because under the `components` folder, under
+a `coaches` folder this `CoachItem` rests.
+
+Now, we want to deal with `BaseBadge.vue`, because the "areas" part of a coach,
+now looks like a tangled mess of characters, let's bring life to it with a
+**badge**.
+
+This is pretty simple yet powerful (and you can argue whether this badge should
+be a Base component, since right it's only used by the `CoachItem.vue` component)
+
+```
+<template>
+    <span class="badge" :class="type">
+        {{ text }}
+    </span>
+</template>
+
+<script>
+export default {
+    props: ['type', 'title'],
+    computed: {
+        text() {
+            return this.title.toUpperCase();
+        }
+    }
+}
+</script>
+
+<style scoped>
+.badge {
+    background-color: #ccc;
+    color: #252525;
+    border-radius: 30px;
+    padding: 0.5rem 1.5rem;
+    display: inline-block;
+    margin-right: 0.5rem;
+}
+
+.frontend {
+    background-color: #3d008d;
+    color: white;
+}
+
+.backend {
+    background-color: #71008d;
+    color: white;
+}
+
+.career {
+    background-color: #8d006e;
+    color: white;
+}
+</style>
+```
+
+After registering this component in the `main.js` module, we can then start
+using it in `CoachItem.vue`
+
+```
+<template>
+    <li>
+        <h3>{{ fullName }}</h3>
+        <h4>${{ rate }}/hour</h4>
+        <div>
+            <base-badge v-for="area in areas" :key="area" :type="area" :title="area">{{ area }}</base-badge>
+        </div>
+        <div class="actions">
+            <base-button mode="outline" link :to="coachContactLink">Contact</base-button>
+            <base-button link :to="coachDetailsLink">View Details</base-button>
+        </div>
+    </li>
+</template>
+```
+Notice how we are passing `area` like three times, you could argue that this could
+be **one property**. Yet, ask yourself, is that going to affect extendibility
+later? Really think it through and pivot if you see the issue appearing down the line.
+
+**Never forget the `:key` property**
+
+=== Building the Coach Detail Component
+
+We will now add real content for `CoachDetail.vue` instead of the dummy content
+we have.
+
+Basically, because it's a route that receives a route param, we will leverage
+the fact that we can turn on `props` in the route definition so that we can
+retrieve the route parameter as a property.
+
+```
+<template>
+    <section>
+        <base-card>
+            <h2>{{ fullName }}</h2>
+            <h3>{{ rate }}/hour</h3>
+        </base-card>
+    </section>
+    <section>
+        <base-card>
+            <header>
+                <h2>Interested? Reach out now!</h2>
+                <base-button link :to="contactLink">Contact</base-button>
+            </header>
+            <router-view></router-view>
+        </base-card>
+    </section>
+    <section>
+        <base-card>
+            <base-badge v-for="area in areas" :key="area" :type="area" :title="area"></base-badge>
+            <p>{{ description }}</p>
+        </base-card>
+    </section>
+</template>
+
+<script>
+export default {
+    props: ['id'],
+    data() {
+        return {
+            selectedCoach: null
+        };
+    },
+    computed: {
+        fullName() {
+            return `${this.selectedCoach.firstName} ${this.selectedCoach.lastName}`;
+        },
+        contactLink() {
+            return `${this.$route.path}/${this.id}/contact`;
+        },
+        areas() {
+            return this.selectedCoach.areas;
+        },
+        rate() {
+            return this.selectedCoach.hourlyRate;
+        },
+        description() {
+            return this.selectedCoach.description;
+        }
+    },
+    created() {
+        this.selectedCoach = this.$store.getters['coaches/coaches']
+            .find(coach => coach.id === this.id);
+    }
+}
+</script>
+```
+Look how we are leveraging the `created` lifecycle hook so that we can assign
+a coach based on the route parameter to retrieve from the store the selected
+coach. And notice how we are putting all the properties to render behind `computed`
+properties. It's an intermediate layer to go into the assigned coach object, and
+then normalize the names to something we already had in place.
+
+After this we have coded another page.
+
+Now it's up to us where to go next.
+
+=== Filtering Coaches
+
+
