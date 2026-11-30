@@ -4597,4 +4597,295 @@ agent, one task_. Only scale up **WHEN IT MAKES SENSE**
 
 === Day 4 - Build a CrewAI Coding Agent: Intro and Installing Docker
 
+5 steps to creating a project in crew:
+
+1. Create a project: `crewai create crew my_project`
+2. Fill in the config yaml files to define the `Agents` and `Tasks`
+3. Complete the crew.py module to create the `Agents`, `Tasks` and `Crew`, referencing
+the config => _Sequential process? Or hierarchical?_
+4. Update main.py to set any inputs
+5. `crewai run`
+
+We are going to setup a crew agent that is able to write code. Its got skills to
+write code. And in previous versions of Crew this was **insanely easy**. You would
+just turn on a paramater.
+
+_But this was removed on recent versions_
+
+Probably because there's now functionality to use paid services in the cloud, so
+that you can use a remote sandbox environment, take the code you want to run/build
+and send that to the cloud. To run and then get results back.
+
+_Crew has partenered with the different vendors, hence also the change could be
+influenced_
+
+_Another reason is that it was too easy to give agents power to run code on the box_.
+
+So for security reasons, let's be sure that the prompts make the agent run code
+safely (and safe code).
+
+_Even still, it's still easy to give agents the power to run code with `docker`
+as our sandbox layer_
+
+_I have docker so... whatever_
+
+- The big idea behind using docker is that we want to run python code in containers,
+not our actual box.
+
+=== Build Custom Sandbox Tools for CrewAI Coding Agent
+
+We will create a coder project in `coursework`.
+
+You can check `docker ps` to see if docker works.
+
+**We will have but one agent**
+
+.agents.yaml
+----
+coder:
+  role: >
+    Python Developer
+  goal: >
+    You use your sandbox tools to achieve this assignment: {assignment}
+    Write a python file in the sandbox directory, then run it and check the output.
+  backstory: >
+    You're a seasoned python developer with a knack for writing clean, efficient code.
+  llm: openai/gpt-5.4-mini
+----
+
+And also but one task:
+
+.tasks.yaml
+----
+coding_task:
+  description: >
+    Use your sandbox tools to write and run python code to achieve this: {assignment}
+  expected_output: >
+    A summary of what you did to achieve the assignment and the final result.
+  agent: coder
+  output_file: output/solution.md
+----
+
+_For the first time, we are following the guidebook of keeping things simple and
+start simple_
+
+Basically, the `crew.py` file will hold interesting code:
+
+```
+@agent
+def coder(self) -> Agent:
+    return Agent(
+        config=self.agents_config['coder'],
+        verbose=True,
+        tools=sandbox_tools
+    )
+
+
+@task
+def coding_task(self) -> Task:
+    return Task(
+        config=self.tasks_config['coding_task']
+    )
+```
+The part we are interested in is `tools=sandbox_tools`. Before a simple parameter
+with a value was enough. However, now **we have to write our own tools that are going
+to execute code in a docker container**. _But it's not that hard_
+
+Under the `tools` folder you would put all the code:
+
+[source, python]
+.sandbox_tools.py
+----
+from crewai.tools import tool
+from pathlib import Path
+import subprocess
+
+
+SANDBOX_DIR = Path(__file__).parents[3] / "sandbox" <.>
+SANDBOX_DIR.mkdir(parents=True, exist_ok=True)
+
+@tool("List Sandbox Files") <.>
+def list_sandbox_files() -> str:
+    """
+    List the filenames currently in the sandbox directory.
+
+    Returns:
+        A newline-separated list of filenames, or a message if the
+        sandbox is empty.
+    """
+    names = sorted(p.name for p in SANDBOX_DIR.iterdir())
+    return "\n".join(names) if names else "The sandbox is empty."
+
+
+@tool("Read Sandbox File")
+def read_sandbox_file(filename: str) -> str:
+    """
+    Read and return the text contents of a file in the sandbox directory.
+
+    Args:
+        filename: The name of the file to read (e.g. "solution.py").
+    Returns:
+        The file's contents, or a message if the file does not exist.
+    """
+    path = SANDBOX_DIR / filename
+    if not path.is_file():
+        return f"No such file in the sandbox: {filename}"
+    return path.read_text()
+
+
+@tool("Write Sandbox File")
+def write_sandbox_file(filename: str, content: str) -> str:
+    """
+    Write text to a file in the sandbox directory, replacing any existing
+    file with the same name.
+
+    Args:
+        filename: The name of the file to write (e.g. "solution.py").
+        content: The text content to write.
+    Returns:
+        A confirmation message.
+    """
+    path = SANDBOX_DIR / filename
+    path.write_text(content)
+    return f"Wrote {len(content)} characters to {filename}."
+
+
+@tool("Run Sandbox Python File")
+def run_sandbox_python(filename: str) -> str:
+    """
+    Execute a Python file from the sandbox directory inside an ephemeral
+    Docker container, with the sandbox mounted as the working directory,
+    and return whatever the script printed to stdout.
+
+    Args:
+        filename: The name of the Python file to run (e.g. "solution.py").
+    Returns:
+        The text printed to stdout by the executed script.
+    """
+    result = subprocess.run(
+        [
+            "docker", "run", "--rm",
+            "-v", f"{SANDBOX_DIR}:/workspace",
+            "-w", "/workspace",
+            "python:3.13-slim",
+            "python", filename,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return result.stdout
+
+sandbox_tools = [list_sandbox_files, read_sandbox_file, write_sandbox_file, run_sandbox_python]
+
+
+def _never_cache(*_args, **_kwargs) -> bool:
+    return False
+
+
+# Sandbox state changes between calls (files appear/change/run), so caching tool
+# results would feed agents stale data. Opt out of CrewAI's default tool caching.
+for _t in sandbox_tools:
+    _t.cache_function = _never_cache
+----
+<.> We go and try to find a `sandbox` folder three directories up (which will be
+the root of the `coder` project folder)
+<.> We define 4 tools for different things. For example, a tool is a simple tool
+that helps listing the sandbox files. This should describe to the LLM what the
+tool is. And then there's some python code that actually does the listing and
+returns a string with the result of the function
+
+And then there's another tool to read a sandbox file, write sandbox file, and run
+sandbox python.
+
+**None of the tools have to do with docker, we are just reading, writing and listing
+files in a directory**
+
+_The tools can deal in a sandbox with all of these other functions, when it comes
+to running code though..._
+
+**Executing python code, should be a tool that runs on a docker container code**
+
+=== Run Python in a Docker Sandbox with a CrewAI Coding Agent
+
+And while leveraging python APIs that help running commands (OS level commands):
+
+```
+@tool("Run Sandbox Python File")
+def run_sandbox_python(filename: str) -> str:
+    """
+    Execute a Python file from the sandbox directory inside an ephemeral
+    Docker container, with the sandbox mounted as the working directory,
+    and return whatever the script printed to stdout.
+
+    Args:
+        filename: The name of the Python file to run (e.g. "solution.py").
+    Returns:
+        The text printed to stdout by the executed script.
+    """
+    result = subprocess.run(
+        [
+            "docker", "run", "--rm",
+            "-v", f"{SANDBOX_DIR}:/workspace",
+            "-w", "/workspace",
+            "python:3.13-slim",
+            "python", filename,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    return result.stdout
+
+```
+Be basically spin-up a python container and we volume bind the directory with all
+the code that we have so that we can then run a module that has access to all
+other modules that are related to it. In the container, under a `/workspace`
+directory, is where all the mounted files will be.
+
+On `main.py`:
+
+```
+assignment = 'Write a python program to calculate the first 1,000,000 terms \
+    of this series, multiplying the total by 4: 1 - 1/3 + 1/5 - 1/7 + ...'
+
+def run():
+    """
+    Run the crew.
+    """
+    inputs = {
+        'assignment': assignment
+    }
+
+    try:
+        Coder().crew().kickoff(inputs=inputs)
+    except Exception as e:
+        raise Exception(f"An error occurred while running the crew: {e}")
+```
+Because we have to deal with running code, we _have to be careful with the prompts_.
+So we'll manually write the prompt ourselves, instead of reading off of something
+on the internet, or a user interface being exposed to a user.
+
+We are asking the agent to calculate the first million terms of a series. Multiplying
+the total by 4. The LLM can't calculate himself, so by exposing python to it,
+he'll probably realize he has access to code writing, he can write a program to
+calculate this and then comeback with an answer.
+
+We can go into `sandbox` and see the python module. And because the LLM is God,
+he knows that the series is the leibniz series. Which is used to calculate `PI`.
+
+We can even see under `/output` the `solution.md` solution.
+
+**Don't forget to see the traces to see if the tools were used as expected and
+what was outputted, what was processed**
+
+_Isn't this the same as what ClaudeCode does?_
+
+Well, we've made a simple ClaudeCode. We are making our own ClaudeCode. So that
+we can build something that is similar to ClaudeCode, our own version, we can give
+it different kinds of tools and abilities so that it's catered to your own needs.
+You are building your own coding agent.
+
+=== Day 5 - Build a CrewAI Engineering Team: Define the Four AI Agents
+
 
