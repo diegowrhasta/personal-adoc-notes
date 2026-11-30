@@ -11058,4 +11058,310 @@ Now it's up to us where to go next.
 
 === Filtering Coaches
 
+We will keep the filtering controls in another component to keep things clean.
+
+.CoachFilter.vue
+```
+<template>
+    <base-card>
+        <h2>Find Your Coach</h2>
+        <span class="filter-option">
+            <input type="checkbox" id="frontend" checked @change="setFilter" />
+            <label for="frontend">Frontend</label>
+        </span>
+        <span class="filter-option">
+            <input type="checkbox" id="backend" checked @change="setFilter" />
+            <label for="backend">Backend</label>
+        </span>
+        <span class="filter-option">
+            <input type="checkbox" id="career" checked @change="setFilter" />
+            <label for="career">Career</label>
+        </span>
+    </base-card>
+</template>
+
+<script>
+export default {
+    emits: ['change-filter'],
+    data() {
+        return {
+            filters: {
+                frontend: true,
+                backend: true,
+                career: true
+            }
+        };
+    },
+    methods: {
+        setFilter(event) {
+            const inputId = event.target.id;
+            const isActive = event.target.checked;
+
+            const updatedFilters = {
+                ...this.filters,
+                [inputId]: isActive
+            };
+
+            this.filters = updatedFilters;
+            this.$emit('change-filter', updatedFilters);
+        }
+    }
+}
+</script>
+```
+There's also the respective style for it.
+
+I like this pattern, it's clean. Leveraging the `id` of the element we can cleverly
+access the object's respective property to then flip according to whatever the
+UI captured.
+
+On the consuming side you would leverage something like this:
+
+```
+<section>
+    <coach-filter @change-filter="onFilterChange"></coach-filter>
+</section>
+
+filteredCoaches() {
+    return this.$store.getters['coaches/coaches'].filter(c => {
+        if (this.activeFilters.frontend && c.areas.includes('frontend')) {
+            return true;
+        }
+
+        if (this.activeFilters.backend && c.areas.includes('backend')) {
+            return true;
+        }
+
+        if (this.activeFilters.career && c.areas.includes('career')) {
+            return true;
+        }
+
+        return false;
+    });
+},
+
+onFilterChange(updatedFilters) {
+    this.activeFilters = updatedFilters;
+}
+```
+I don't like this pattern, it's not maintainable and prone to bugs. So I'd rather
+have something more classy as in the `CoachFilter` component. However, we'll leave
+it like this for now.
+
+=== Registering as a Coach: The Form
+
+Let's move onto a form.
+
+Based on all the data we need to capture, we need to pick controls that make
+sense and offer a good UX:
+
+```
+<template>
+    <form @submit.prevent="onSubmit">
+        <div class="form-control">
+            <label for="firstname">Firstname</label>
+            <input type="text" id="firstname" v-model.trim="firstName" />
+        </div>
+        <div class="form-control">
+            <label for="lastname">Lastname</label>
+            <input type="text" id="lastname" v-model.trim="lastName" />
+        </div>
+        <div class="form-control">
+            <label for="description">Description</label>
+            <textarea id="description" rows="5" v-model="description"></textarea>
+        </div>
+        <div class="form-control">
+            <label for="rate">Hourly Rate</label>
+            <input type="number" id="rate" v-model.number="rate" />
+        </div>
+        <div class="form-control">
+            <h3>Areas of Expertise</h3>
+            <div>
+                <input type="checkbox" id="frontend" value="frontend" v-model="areas">
+                <label for="frontend">Frontend Development</label>
+            </div>
+            <div>
+                <input type="checkbox" id="backend" value="backend" v-model="areas">
+                <label for="backend">Backend Development</label>
+            </div>
+            <div>
+                <input type="checkbox" id="career" value="career" v-model="areas">
+                <label for="career">Career Advisory</label>
+            </div>
+            <base-button>Register</base-button>
+        </div>
+    </form>
+</template>
+
+<script>
+export default {
+    data() {
+        return {
+            firstName: '',
+            lastName: '',
+            description: '',
+            rate: null,
+            areas: []
+        };
+    },
+    methods: {
+        onSubmit() {
+            const formData = {
+                first: this.firstName,
+                last: this.lastName,
+                desc: this.description,
+                rate: this.rate,
+                areas: this.areas,
+            };
+
+            console.log(formData);
+        }
+    },
+}
+</script>
+```
+Notice how we are two-way binding everything to data properties, and then we are
+hooking into `@submit.prevent` so that we don't try to send a request to a server
+that doesn't exist on top of sending that signal over to a method we ourselves
+are coding.
+
+_Extra:_ We also have to remember to use this component in `CoachRegistration.vue`,
+only then we can be super sure that this looks and works as expected.
+
+=== Adding Coaches to Vuex
+
+And well, now we are indeed capturing in the form everything that's being filled,
+but we need to now add this new item into the state list of coaches.
+
+We could reach from the `CoachForm` onto the Vuex store.
+
+However, let's try to keep the component reusable, not coupled to a Vuex store,
+so it will only emit the form data and upstream we will receive the incoming data
+and talk to the store.
+
+But, we don't have mutations nor actions right now in order to modify state, we
+have to code them so that we reach out to them:
+
+.mutations.js
+```
+export default {
+    registerCoach(state, payload) {
+        state.coaches.push(payload);
+    }  
+};
+```
+
+And the action actually will help us have the payload in the correct shape so
+that everything works:
+
+```
+export default {
+    registerCoach(context, payload) {
+        const coach = {
+            id: new Date().toISOString(),
+            firstName: payload.first,
+            lastName: payload.last,
+            description: payload.desc,
+            hourlyRate: payload.rate,
+            areas: payload.areas
+        };
+
+        context.commit('registerCoach', coach);
+    }
+};
+```
+
+This is how we would then dispatch the action on top of reacting to the emitting
+event of the form:
+
+[source, vue]
+----
+<template>
+    <base-card>
+        <h2>Register as a coach now!</h2>
+        <coach-form @save-data="saveData"></coach-form> <.>
+    </base-card>
+</template>
+
+<script>
+import CoachForm from '../../components/coaches/CoachForm.vue';
+
+export default {
+    components: {
+        CoachForm
+    },
+    methods: {
+        saveData(data) {
+            this.$store.dispatch('coaches/registerCoach', data);
+            this.$router.replace('/coaches'); <.>
+        }
+    }
+}
+</script>
+----
+<.> We immediately hook a local method to the emitted even from the `coach-form`
+<.> And after we dispatch the action to register a coach, we navigate the user
+directly onto the list of coaches. `replace` is good when you don't want to give
+the user the ability to go back to another form.
+
+_Note:_ Everytime we reload, we lose our state. And that is because it's in memory
+for now. However, later with a backend integrated, everything should work fine.
+
+_Extra behavior:_
+
+Let's not have the button enabled unless the user is not a coach. We'll introduce
+a concept of a login (authorization and authentication)
+
+```
+import { createStore } from "vuex";
+
+import coachesModule from './modules/coaches/index'
+
+const store = createStore({
+    modules: {
+        coaches: coachesModule
+    },
+    state() {
+        return {
+            userId: 'c3'
+        }
+    }
+});
+
+export default store;
+```
+Here, at the root module, we would have a specific state that holds the logged in
+user's id.
+
+And combining that piece of data, we can set up some getters for the coaches module:
+
+```
+isCoach(_, getters, _2, rootGetters) {
+    const coaches = getters.coaches;
+    const userId = rootGetters.userId;
+
+    return coaches.some(c => c.id === userId);
+}
+```
+Notice how we can callback to the `rootGetters` as part of one of the functions,
+this helps us tap into state from the root module, and perhaps from other modules
+for that matter, there are parameters we are not using so we can use `_` and `_2`.
+
+Lastly, on the coaches list, we could hide the button to register as a coach,
+in case we are already a coach:
+
+```
+<base-button v-if="!isCoach" link to="/register">Register as a coach</base-button>
+
+isCoach() {
+    return this.$store.getters['coaches/isCoach']
+}
+```
+This will tap into the coaches module getters, but that we know computes the value
+based on root module state as well. _It's all interconnected_
+
+And it **just werks**
+
+=== Adding Form Validation
+
 
