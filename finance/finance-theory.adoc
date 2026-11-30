@@ -6752,3 +6752,69 @@ TAKE AWAYS:
 _A higher yield makes distant cash flows less important relative to nearer cash
 flows. For a perpetual bond, this reduces its weighted average payment time, however,
 since this is **only one payment**, the duration **NEVER CHANGES**_
+
+17. **Spot interest rates and yields** Which comes first in the market for U.S.
+Treasury bonds:
+
+a. Spot interest rates or yields to maturity?
+b. Bond prices or yields to maturity?
+
+Answers:
+
+a. Spot interest rates
+b. Bond prices
+
+Corrections:
+
+CORRECT
+
+**BUT WHY**
+
+Spot interest rates are the rates used to discount individual cash flows at different
+maturities.
+
+A Treasury Bond is discounted using its corresponding spot rate.
+
+**One we know the spot rates, we can calculate teh theoretical bond price**
+
+From that price, we can calculate the bond's yield to maturity (YTM)
+
+**The sequence is:**
+
+Spot rates -> Bond prices -> Yield to maturity
+
+Yield to maturity is calculated from the bond's market price.
+
+If you know:
+
+- The bond's face value
+- Its coupon payments
+- Its maturity date
+- Its current market price
+
+You can calculate the yield that makes the present value of all future payments
+equal to the current market price.
+
+Remember this:
+
+**Concept:** Spot interest rates. **What determines it?** Market pricing of individual
+cash flows
+
+**Concept:** Bond prices. **What determines it?** Discounted value of future cash
+flows
+
+**Concept:** Yield to maturity. **What determines it?** Bond price and promised
+cash flows
+
+[IMPORTANT]
+====
+In real Treasury markets, spot rates and bond prices are estimated together from
+observed market prices (using a process called bootstrapping). So this is the
+conceptual order used in bond valuation, not necessarily a literal chronological
+sequence of market transactions.
+====
+
+_Bond prices are observable in the market; YTM is calculated from those prices.
+Spot rates allow us to discount each cash flow separately_
+
+
