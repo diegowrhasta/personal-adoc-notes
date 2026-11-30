@@ -6698,3 +6698,57 @@ conventional option-free bonds
 
 - Changing the coupon or yield changes the timing and present-value weighting of
 the bond's cash flows, which in turn changes its duration and interest-rate risk.
+
+16. **Duration** The formula for the duration of a perpetual bond that makes an
+equal payment each year in perpetuity is (1 + yield)/yield. If each bond yields
+5%, which has the longer duration-a perpetual bond or a 15-year zero-coupon bond?
+What if the yield is 10%?
+
+A perpetual bond (evergreen) pays the same coupon every year, forever.
+
+Dperpetual = 1 + y / y
+
+Where y is the annual yield expressed as a decimal.
+
+15-year zero-coupon bond
+
+A zero-coupon bond pays nothing until maturity, when you receive the principal.
+
+Its duration is simply:
+
+Dzero = 15 years
+
+**Because its only cash flow occurs 15 years from now. Therefore, its weighted
+average payment time is 15 years**
+
+Now let's run the numbers:
+
+5% yield
+
+Perpetual bond:
+
+D = 1 + 0.05 / 0.05
+D = 1.05 / 0.05
+D = 21 years
+
+Zero-coupon bond - D = 15 years
+
+10% yield
+
+
+Perpetual bond:
+
+D = 1 + 0.10 / 0.10
+D = 1.10 / 0.10
+D = 11 years
+
+Zero-coupon bond - D = 15 years
+
+TAKE AWAYS:
+
+- **When the yield increases, the duration of the perpetual bond decreases**
+- **The duration of the zero-coupon bond remains 15 years, regardless of its yield
+
+_A higher yield makes distant cash flows less important relative to nearer cash
+flows. For a perpetual bond, this reduces its weighted average payment time, however,
+since this is **only one payment**, the duration **NEVER CHANGES**_
