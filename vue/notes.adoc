@@ -11364,4 +11364,203 @@ And it **just werks**
 
 === Adding Form Validation
 
+Input is working, however, never forget for validations. For they are a **thing**
 
+In forms, most of the time you want to keep track of tha validity of each field,
+so that you can highlight in the UI the control with a red border and red text
+(or whichever form of feedback you choose).
+
+A good pattern for that is this:
+
+```
+{
+    val: '',
+    isValid: true,
+}
+```
+Every single property for a form field, can have a value property and then a
+`isValid` flag.
+
+Data becomes just a bit more "complex" and the template has to be updated, but
+nothing out of the world.
+
+And then before submitting a form, a validation check should also take place:
+
+```
+validateForm() {
+    this.formIsValid = true;
+
+    if (this.firstName.val === '') {
+        this.firstName.isValid = false;
+    }
+
+    if (this.lastName.val === '') {
+        this.lastName.isValid = false;
+    }
+
+    if (this.description.val === '') {
+        this.description.isValid = false;
+    }
+
+    if (!this.rate.val || this.rate.val < 0) {
+        this.rate.isValid = false;
+    }
+
+    if (this.areas.val.length === 0) {
+        this.areas.isValid = false;
+    }
+
+    this.formIsValid = this.firstName.isValid
+        && this.lastName.isValid
+        && this.description.isValid
+        && this.rate.isValid
+        && this.areas.isValid;
+},
+```
+The course does it even more verbosely. So this is a cleaner version.
+
+And another pattern for each control is a dynamic class that gets added on an invalid
+state, plus the message for the error:
+
+```
+<div class="form-control" :class="{ invalid: !firstName.isValid }">
+    <label for="firstname">Firstname</label>
+    <input type="text" id="firstname" v-model.trim="firstName.val" @blur="clearValidity('firstName')" />
+    <p v-if="!firstName.isValid">Firstname must not be empty.</p>
+</div>
+```
+The more you do this, the more natural and automatic it will become to build this
+type of controls. Now, there's a case to be made here that this is really imperative,
+"verbose" if you will. Hence there are libraries and other frameworks that do it
+in a more declarative way, but it will always be a process of _give-and-take_.
+
+_Note:_ I like the usage of `blur` for a reset of the field's state. Or at least
+for a second check on its validity. That's clever.
+
+=== Working on the Contact Form
+
+Let's work on the `requests` page. 
+
+[source, vue]
+----
+<template>
+    <form @submit.prevent="onSubmit">
+        <div class="form-control">
+            <label for="email">Your E-Mail</label>
+            <input type="email" id="email" v-model.trim="email">
+        </div>
+        <div class="form-control">
+            <label for="message">Your Message</label>
+            <textarea rows="5" type="text" id="message" v-model.trim="message"></textarea>
+        </div>
+        <p class="errors" v-if="!formIsValid">Please enter a valid email and non-empty message.</p> <.>
+        <div class="actions">
+            <base-button>Send Message</base-button>
+        </div>
+    </form>
+</template>
+
+<script>
+export default {
+    data() {
+        return {
+            email: '',
+            message: '',
+            formIsValid: true,
+        }
+    },
+    methods: {
+        isFormInvalid() {
+            return this.email === '' || !this.email.includes('@') || this.message === ''; <.>
+        },
+        onSubmit() {
+            if (this.isFormInvalid()) {
+                this.formIsValid = false;
+                return;
+            }
+
+
+        }
+    }
+}
+</script>
+----
+<.> This form takes a simpler approach to errors, instead of each field, it's just
+a general message by the end before the send button.
+<.> And we are also doing a one-shot validation. It really depends on your personal
+taste.
+
+Styles were provided and downloaded, so we don't have to worry about that. But,
+overall I believe that this has to simply be another iteration of what we already
+saw, with two-way binding, and form controls.
+
+We should now deal with the store, since we have to save the requests that will
+be sent to a coach.
+
+=== Storing Requests (Messages) With Vuex
+
+The requirement is clear:
+
+- We want a list of requests that are for the whole application, but we as users
+should only see the requests **we submitted**
+
+A new `requests` module should be added with all the plumbing that we know
+
+.index.js
+```
+import mutations from './mutations';
+import actions from './actions';
+import getters from './getters';
+
+export default {
+    namespaced: true,
+    state() {
+        return {
+            requests: []
+        };
+    },
+    mutations,
+    actions,
+    getters
+}
+```
+
+.actions.js
+```
+export default {
+    contactCoach(context, payload) {
+        const newRequest = {
+            id: new Date().toISOString(),
+            coachId: payload.coachId,
+            userEmail: payload.email,
+            message: payload.message,
+        };
+
+        context.commit('addRequest', newRequest);
+    }
+};
+```
+
+.mutations.js
+```
+export default {
+    addRequest(state, payload) {
+        state.requests.push(payload);
+    }
+};
+```
+
+And don't forget to import the module in the root module through a specific key,
+that later has to be leveraged when dispatching an action:
+
+```
+this.$store.dispatch('requests/contactCoach', {
+    email: this.email,
+    message: this.message,
+    coachId: this.$route.params.id,
+});
+
+this.$router.replace('/coaches');
+```
+
+=== Outputting Incoming Requests (Messages)
