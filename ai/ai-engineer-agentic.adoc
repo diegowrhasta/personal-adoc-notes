@@ -4888,4 +4888,260 @@ You are building your own coding agent.
 
 === Day 5 - Build a CrewAI Engineering Team: Define the Four AI Agents
 
+Engineering Team Project
+
+We started small **with one small coding agent**. The idea is that you would give
+a really hard question to the small agent, see it fail, and then start expanding,
+scaling out the complexity of the solution.
+
+**Curating a data-set, testing against an e-val is the right way to build agentic
+AI in production**
+
+- Engineering Lead
+	- Take a task, divide into smaller pieces and assign the tasks
+- Backend Engineer
+	- Python coder
+- Frontend Engineer
+	- Python coder for gradio
+- Test Engineer
+	- Tester of the application
+
+MCP => A bit
+
+`crewai create new engineering_team`
+
+`agents.yaml` => This is actually a really complex yaml file. A lot of care was
+taken into writing these.
+
+Because we are going to build our own Claude Code, quite opinionated. And we shall
+give the way of how to tackle problems. We will give quite specific objectives,
+refinements were necessary, **part of the process is to keep iterating so that
+you get better outcomes**.
+
+Agents => Love to write code. So if an agent has the tasks to design solutions,
+you need to tell him to not write snippets, and try to only write in natural language.
+
+- We are upping the game because we will run a `uv` project directly from the
+engineering team project (the agent)
+- Because of the cutoff time for the LLMs you might not have the latest tools'
+knowledge in the model. But through tools and a clever prompt that is aimed at
+using the new version features, you can bridge that gap.
+- gpt-5.5 => Frontier model for the engineering_lead. **Keep a close eye in the
+API costs**
+
+_Frontend engineer_ => A validate script to run and bring the frontend up is part
+of the prompt. This is interesting.
+
+[NOTE]
+====
+All the prompts and text that the course provides should not be taken as a gold
+standard, but as a reference of where you can and should take the prompts you come
+up by yourself when creating new agents to solve new problems
+====
+
+=== Wire Up Engineering Team Tasks and crew.py with Context7 MCP
+
+**According to Crew, the task definition is on top of the most important things that
+you should think about**
+
+The tasks on top of being verbose and really detailed, also are aimed at specific
+agents to use them such as `agent: engineering_lead` and the like. There are also
+specific `outputs` such as `output_file: sandbox/design.md`
+
+The way all the tasks are wired up is to actually receive `context` in a chain-like
+reaction. So the first one passes its context to the second, then the second to
+the third, and so on...
+
+**IMPORTANT:** No harm in repeating things from the agent definition in the tasks.
+It's better to avoid unforseen consequences.
+
+The idea is to be super clear, and sort of iterating and repeating yourself so that
+the LLM is not making weird stuff up.
+
+`crew.py` => Copy from reference.
+
+Remember, **our agents are always limited in knowledge due to their cutoff**. And
+so, `context7` comes to save the day and supercharge the knowledge of the LLM:
+
+```
+return Agent(
+    config=self.agents_config['engineering_lead'],
+    verbose=True,
+    mcps=["https://mcp.context7.com/mcp"]
+)
+```
+This is the teaser for mcp, because this is the way to integrate with MCP servers.
+
+But there's a bug inside of crew (at least the version of the course) and that
+is that tools with hyphens don't get resolved, tools are not handled well.
+
+The course has a `patch.py` which actually helps fixing the bug.
+
+`backend_engineer` and `frontend_engineer` will now have MCP context available to
+them.
+
+And things should be ready, except for the fact that we need to now code a tool
+so that we run a uv env for the project.
+
+=== Build UV Sandbox Tools and Set Requirements for the AI Team
+
+We want to equip our agents to operate their sandbox. To read and write files
+as they see fit.
+
+_The Lead will not have the sandbox tools_
+
+Everytime we run crewai we are going to run the whole thing:
+
+```
+def reset_sandbox() -> None:
+    """Wipe the sandbox and re-initialize it as a fresh uv project with gradio."""
+    if SANDBOX_DIR.exists():
+        shutil.rmtree(SANDBOX_DIR)
+    SANDBOX_DIR.mkdir(parents=True)
+
+    subprocess.run(["uv", "init", "--bare", "--python", "3.13"], cwd=SANDBOX_DIR, check=True)
+    subprocess.run(["uv", "add", "gradio"], cwd=SANDBOX_DIR, check=True)
+```
+This will make a fresh directory every single time.
+
+By default, a fresh clean uv project with gradio already implemented will be ready
+for the agents to start coding for.
+
+**We are still going to leverage docker**. However, we need a docker image that
+already has been built by `uv` makers "Astral". That way we can run in the
+docker container the actual `uv` tool.
+
+Lastly, we have to add the business requirements for `main.py`.
+
+```
+requirements = """
+A simple account management system for a trading simulation platform.
+The system should allow users to create an account, deposit funds, and withdraw funds.
+The system should allow users to record that they have bought or sold shares, providing a quantity.
+The system should calculate the total value of the user's portfolio, and the profit or loss from the initial deposit.
+The system should be able to report the holdings of the user at any point in time.
+The system should be able to report the profit or loss of the user at any point in time.
+The system should be able to list the transactions that the user has made over time.
+The system should prevent the user from withdrawing funds that would leave them with a negative balance, or
+ from buying more shares than they can afford, or selling shares that they don't have.
+ The system has access to a function get_share_price(symbol) which returns the current price of a share, and includes a test implementation that returns fixed prices for AAPL, TSLA, GOOGL.
+"""
+```
+This will be the initial prompt that will then kickoff all the other agents in
+order to build an actual project that satisfies the requirements.
+
+_Ideas:_ You could even build a gradio app to which the user could even write
+his own business requirements so that he presses `Build` and then this whole
+thing kicks off.
+
+_On Week 6 there will be trading agents, that will actually leverage the platform
+we are right now building_
+
+[IMPORTANT]
+====
+A clear case of Framework Voodoo took place for the instructor and he highlights this.
+On the tool usage, Crew has a useful feature that when a tool is called with the same
+parameter, it caches the response. For whatever reason, and in our engineering team
+use case, this is bad, because the agents end up always listing an empty directory.
+====
+
+And so, you have to get hacky AF:
+
+```
+def _never_cache(*_args, **_kwargs) -> bool:
+    return False
+
+# Sandbox state changes between calls (files appear/change/run), so caching tool
+# results would feed agents stale data. Opt out of CrewAI's default tool caching.
+for _t in sandbox_tools:
+    _t.cache_function = _never_cache
+```
+This is hacky as fuck, and obscure. But yes, this overrides a bit of the defaults
+for crew and makes it so that the caching of tool calls is turned off.
+
+=== Run the CrewAI Engineering Team with Multiple LLM Models
+
+_Before running_. The instructor actually used different provider's LLMs not
+just Open AI's.
+
+The cost for running frontier models of each provider is that it's gonna cost a
+lost. However you have the flexibility and freedom to use whatever you want and
+that's what the course is highlighting.
+
+If you are not working with frontier, it will take more experimentation and
+patience, as well as reducing the requirement size.
+
+A harness => To drive LLM calls is that we have so much flexibility. We can pick
+and choose LLMs, we can choose the behaviors and characteristics.
+
+_I don't want to destroy my credit, and I don't have all the other providers so
+I will stick to OpenAI models and only one frontier for the lead_
+
+`crewai run` as we run we will see how everything is going on. Development will
+be on its way, through the mcp tool we will see how the agent is getting information.
+
+_Oh wow, the design is actually insane_
+
+_Tons of text for what to do_
+
+It's cool also that you see how the agents are actually running tests, and see
+them failing, making them pass, and iterating, and trying to get to a working
+project.
+
+**They key indeed is to introduce the concept of a tester, and testing that truly
+validates the expected output so that you get a working prototype**
+
+Because the course actually uses frontier models, it got a more interesting result.
+
+Yet on my local, it got a somewhat "feasible" initial draft for the project. It
+had a core local type of logic that made sense in terms of trading.
+
+[NOTE]
+====
+And you can argue that for 4$ a whole application in minutes could be run and work.
+_Yeah I guess that is true_. Because otherwise with a team of engineers a couple
+of days could've taken more than just 4$. But it's insidous.
+
+Maintaining, extending, for an actual engineer is not feasible. He doesn't know
+how this works, he doesn't know, he hasn't actually done the work here. I think
+we have to separate projects that are vibed or at least "agentic code". From actual
+grown by a team of people. The process requires for people to fail, to do their
+homework, to design themselves. **We can't mix them together**.
+====
+
+_Again, traces are great to really debug and see what happened throughout the whole
+agent run_
+
+==== Extra Tests
+
+The course actually run different iterations of the project. It ran a creation
+only with OpenAI's models, all GPT-5's, then a mixed team. It happens to be
+that some specific combinations and at the time and with the specific LLM versions
+you get something better.
+
+_LLMs love gradients, and it's quite an easy tell that a UI is vibed_
+
+_If you are able to get good results with free or cheap results._ You must've gone
+with tons of rails, with tons of highly specialized prompts.
+
+**Challenges**
+
+- Extend the engineering team
+	- Consider changing from a sequential process to a hierarchical process
+		- The engineering lead should decide what tasks to assign to the team
+		and what to run, how to keep going and when to stop
+	- Look into human feedback in the middle of the process (improve the product)
+	- Add a gradio interface so that the running of the tool itself is an entire
+	product
+	- Perhaps you can run multiple crews, one to work on each part of the system,
+	each crews (flows) could run in parallel building specific features of the
+	application.
+		- You'd unlock a lot more flexibility
+
+LangGraph => It's complicated. High level. But it's extremely powerful.
+
+== Week 4
+
+=== Day 1 - LangChain Ecosystem Explained: The Four Layers for Building AI Agents
+
 
