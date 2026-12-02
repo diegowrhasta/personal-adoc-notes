@@ -6894,4 +6894,79 @@ You can discount every cash flow at 4%, and the bond's YTM will also be 4%.
 **Whenever you see the words _flat term structure_, immediately think that all spot
 rates are equal, and therefore all bonds have the same YTM**
 
+19. **Spot interest rates and yields** Look again at Table 3.6. Suppose the spot
+interest rates change to the following _downward-sloping_ term structure: r1 =
+4.6%, r2 = 4.4%, r3 = 4.2%, and r4 = 4.0%. Recalculate discount factors, bond
+prices, and yields to maturity for each of the bonds listed in the table.
+
+Answers:
+
+Basically
+
+A downward-sloping will affect discount factors like so:
+
+Year (t)	Spot rate	Discount factor
+1	4.60%	0.9560
+2	4.40%	0.9175
+3	4.20%	0.8839
+4	4.00%	0.8548
+
+Bond A payment	Bond A PV	Bond B payment	Bond B PV	Bond C payment	Bond C PV
+$80.00	$76.48	$80.00	$76.48	$80.00	$76.48
+$1,080.00	$990.88	$80.00	$73.40	$80.00	$73.40
+		$1,080.00	$954.60	$80.00	$70.71
+				$1,080.00	$923.19
+
+With all of these recalculations the YTM would end up like this:
+
+Bond	Coupon	Maturity	Price (PV)	Yield to maturity
+Bond A	8%	2	$1,067.37	4.41%
+Bond B	8%	3	$1,104.48	4.22%
+Bond C	8%	4	$1,143.78	4.04%
+
+Corrections and explanations:
+
+Remember this always:
+
+**If you have the spot rate, and the cash flows for a bond (which is an asset)
+you can discount all of them and add them to get the bon'd price**
+
+The spot rate helps us getting the discount factor for that specific period `t`.
+
+The YTM is calculated by going through the whole cash flow but dividing by `(1 + y)^t`
+
+By looking at the results and comparing the max and mins you can draw different
+conclusions:
+
+_Look at the relationship between maturity and YTM:_
+
+Yield to maturity decreases as bond maturity increases under a downward-sloping
+spot curve.
+
+- Bond A has the highest YTM (4.41%)
+- Bond B has a lower YTM (4.22%)
+- Bond C has the lowest YTM (4.04%)
+
+**Why does this happen?**
+
+Because the spot rates are decreasing over time:
+
+4.6% -> 4.4% -> 4.2% -> 4.0%
+
+Bond A receives its final payment after just two years. Bond C receives its final
+payment after four years.
+
+**The longer the bond's maturity, the more its valuation incorporates those lower
+long-term spot rates** _Consequently, its YTM decreases_
+
+**Disctinction is crucial:**
+
+- **Spot rate:** Different rate for each maturity
+- **Discount factors:** Converts future money into today's value
+- **Bond price:** Sum of all discounted cash flows
+- **YTM:** One single rate that explains the bond's current price
+
+But this is interesting, how on bonds, the market rate is actually the final
+factor of the whole chain. The `spot` seems to be the most important thing since
+based on it we can calculate discounts, and then bond prices and so on.
 
