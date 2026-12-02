@@ -6817,4 +6817,81 @@ sequence of market transactions.
 _Bond prices are observable in the market; YTM is calculated from those prices.
 Spot rates allow us to discount each cash flow separately_
 
+18. **Spot interest rates and yields** Look again at Table 3.6. Suppose that spot
+interest rates all change to 4%-a "flat" term structure of interest rates.
+
+a. What is the new yield to maturity for each bond in the table?
+b. Recalculate the price of bond A.
+
+Solution
+
+The trick is that all spot rates become 4%, meaning we now have a _flat term
+structure_. This makes the calculations considerably easier.
+
+Instead of having 3 to 6% spot rates across the 4 years. All of the spot rates
+are 4%
+
+The discount factor formula becomes:
+
+DFt = 1 / 1.04^t
+
+So discount factors for each period:
+
+Year 1 = 0.96
+Year 2 = 0.92
+Year 3 = 0.89
+Year 4 = 0.85
+
+**When all spot rates are identical, the YTM of every bond is also 4%**
+
+Why?
+
+Remember that YTM is the single discount rate that makes the present value of all
+the bond's payments equal its market price.
+
+When every individual cash flow is already discounted at 4%, the single rate that
+reproduces that same price is also 4%
+
+And so the YTM = 4%
+
+b.
+
+Bond A has:
+
+Face value: $1,000
+Annual coupons: 8% = $80
+Maturity: 2 years
+Final payment: $1,080 (coupon + principal)
+
+Year 1 payment:
+
+PV1 = 80 / 1.04 = $76.92
+PV2 = 1080 / 1.04^2 = $998.52
+
+P = $1,075.44
+
+The takeaway is this:
+
+**There are two situations to remember:**
+
+_Situation 1: Different spot rates_
+
+3%, 4%, 5%, 6%.
+
+You must discount each cash flow using its corresponding spot rate. The resulting
+YTM will generally be different from each individual spot rate.
+
+_Situation 2: Flat term structure_
+
+All spot rates are 4%.
+
+You can discount every cash flow at 4%, and the bond's YTM will also be 4%.
+
+- Spot rate increase -> Bond price decrease
+- Spot rate decrease -> Bond price increase
+- Flat spot rates -> YTM equals the common spot rate
+
+**Whenever you see the words _flat term structure_, immediately think that all spot
+rates are equal, and therefore all bonds have the same YTM**
+
 
