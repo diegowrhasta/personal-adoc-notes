@@ -5144,4 +5144,263 @@ LangGraph => It's complicated. High level. But it's extremely powerful.
 
 === Day 1 - LangChain Ecosystem Explained: The Four Layers for Building AI Agents
 
+LangGraph is bulletproof, yet complex.
 
+We are going to cover LangGraph and LangChain => Everything about agents in the
+LangChain ecosystem.
+
+There are more easy and convienent ways to build simple agents for us, not so
+complex things (but it depends on the use case, always keep that in mind)
+
+_LangChain means different things_
+
+- There's a company
+- There's an open source framework
+- LangChain has different frameworks within it (different libraries)
+- There's an ecosystem of products
+
+LangChain has been around for quite some time. It was started in late 2022, it was
+an open source library and it really took off. It was one of the first libraries
+that abstracted and allowed you to glue together multiple calls to multiple LLMs.
+
+- You could build RAG and have templates for your prompts
+
+It was the fastest growing repo on GitHub; OpenClaw surpassed.
+
+LCEL pipe syntax => Powerful but heavyweight. And then ligther frameworks started
+to come-out
+
+LangGraph orchestration => LangSmith observability
+
+Oct 2025 => The 1.0 overhaul: create_agent, middleware; $125M at a $1.25B valuation.
+
+This was a breaking change that revamped the whole tool.
+
+LangChain is heavily adopted to enterprise, there's a lot of usage there. But that
+is because of the 2025 sign up. For new products, LangChain has fallen from grace,
+because newer and ligther frameworks have come out. With LangChain you are signing
+up for a whole ecosystem.
+
+Today => Because of this blind spot, Deep Agents was a new feature released by
+LangChain which helps building your own agents really easily.
+
+**You can work with multiple flavors of agents across the whole stack**
+
+`LangChain` => Agent framework: create_agent, models, tools, middleware
+`LangGraph` => Low level orchestration: graphs, state, persistence
+`LangSmith` => Observability (Free platform)
+`LangSmith Deployment` => Managed infrastructure for long running agents; was LangGraph
+Platform (PAID)
+
+`LangChain Core` => Another framework within the ecosystem.
+
+[NOTE]
+====
+There are different abstraction layers in the LangChain ecosystem. There are four
+ways when working with agents, the 4 layers are built one on top of each other,
+it goes from the highest level to the more low-level, the more granular layer.
+====
+
+**Layer 1:** `langchain-core`. Models, messages and toolsl; you control everything.
+You have to put effort into this layer, it's really low, so you have to scaffold
+a lot.
+**Layer 2:** `langgraph`. StateGraph, nodes, edges, checkpoints; you control flow.
+This is agnostic to what it's orchestrating. Yet it's super powerful and you
+can use it for your own use cases with less boiler plate. **It's a dependency graph**.
+You can use this layer to describe a whole graph of dependencies. And you need to
+put a lot of effort to write this layer still. But most of the time you will be
+doing the same thing. (Maybe we should make things easier?).
+**Layer 3:** `langchain`. This is a LangGraph wizard, that allows you to build Agents,
+you build a `langgraph` workflow under the hood. It looks a lot like Open AI SDK.
+You got the `create_agent` function that creates a graph that calls things at the
+`langchain-core` level.
+**Layer 4:** `deepagents`. Built on top of everything that came before. Planning,
+sub agents, a filesystem; you supply intent. It can run an agent on a loop until
+a goal is achieved. _This is designed as batteries included_. It's the highest level
+building block.
+
+_The downside to lang-chain is that they have to build on top of existing capability
+whilst keeping up with the market, hence this became super-mega complex_
+
+- Layer 3 is probably the closest to all the Agent Frameworks that we have been
+working with so far. You just need to grab lots of new concepts, understand where
+they fit, and then make actual solutions with them.
+
+=== LangChain Core Basics: ChatOpenAI, Invoke, Stream and teh Tool Decorator
+
+There are different classes that we can use:
+
+**Models** ChatOpenAI as one interface to every LLM; invoke and stream. (Each different
+LLM flavor has its own class)
+
+When calling LLMs we are used to pass lists of dictionaries. However LangChain
+thought of engineering discipline.
+
+**Messages** Typed message objects instead of role dicts
+
+**Tools** The @tool decorator: docstring and type hints become the schema
+
+**The loop** bind_tools, read.tool_calls, return ToolMessage by hand
+
+**Structured output** Pydantic models via `with_structured_outut`
+
+==== Lab
+
+We are actually going back to Jupyter Notebooks _so cute_
+
+Basically, you should import things:
+
+```
+import os
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.tools import tool
+from pydantic import BaseModel, Field
+
+load_dotenv(override=True)
+```
+
+This is a langchain-core call:
+
+```
+llm = ChatOpenAI(model="gpt-5.4-mini")
+
+message = "In 1 sentence, what does it mean for an AI Agent to be autonomous"
+
+reply = llm.invoke(message)
+
+print(reply.content)
+```
+We create a `ChatOpenAI` agent. A message. And then a call to the model with the
+message.
+
+`invoke` is the key method that you see again and again. Anything that can be
+run in any way. `invoke` means "RUN THIS WITH THIS INPUT"
+
+For a live, token by token feel, streaming is pretty straightforward:
+
+```
+for chunk in llm.stream("Tell me a two line poem about autonomous agents"):
+    print(chunk.content, end="", flush=True)
+```
+
+And yes, you can use any other provider, not just Open AI. **This is agnostic
+of LLM provider**
+
+And again, langgraph is more disciplined when it comes to the messages, the prompts
+and so on:
+
+```
+messages = [
+    SystemMessage("You are a terse assistant who answers in exactly five words."),
+    HumanMessage("What is the capital of France?"),
+]
+
+print(llm.invoke(messages).content)
+
+# The exact same call using plain dictionaries, the format you already know
+messages_as_dicts = [
+    {"role": "system", "content": "You are a terse assistant who answers in exactly five words."},
+    {"role": "user", "content": "What is the capital of France?"},
+]
+print(llm.invoke(messages_as_dicts).content)
+```
+However, you can still use the lists of dicts if you choose so.
+
+_This looks like object wrappers at most_ But now:
+
+[source, python]
+----
+@tool <.>
+def get_share_price(symbol: str) -> float:
+    """Return the current share price for a given ticker symbol.""" <.>
+    fake_prices = {"AAPL": 241.5, "GOOG": 168.2, "AMZN": 198.0}
+    return fake_prices.get(symbol.upper(), 0.0) <.>
+
+print("name:", get_share_price.name) <.>
+print("description:", get_share_price.description) <.>
+print("args:", get_share_price.args)
+print("called directly:", get_share_price.invoke({"symbol": "AAPL"}))
+----
+<.> A decorator to tag a function as an LLM tool. This is the modern way.
+<.> Then a docstring that will later be turned into a description
+<.> And indeed thanks to the tag, the function is transformed into something
+with a name
+<.> And the docstring inside the function turns into a description as well
+
+This is as far as we can go with LangGraph, the concepts are analogous to everything
+we have seen from previous Agent Frameworks. So never lose side of that.
+
+=== Bind Tools and Structured Outputs: Your First LangChain AI Agent
+
+Basically, once you have declared a tool, you have to bind the tool to an LLM
+
+```
+llm_with_tools = llm.bind_tools([get_share_price])
+
+response = llm_with_tools.invoke("What is the share price of Amazon?")
+print("content:", repr(response.content))
+print("tool_calls:", response.tool_calls)
+```
+
+After binding, you get an object back. And you can call `invoke` on it.
+
+The tools will be passed in the system prompt after binding.
+
+Right now, we are not using the tool to do something. We have to actually feed
+a prompt, and code a `for` with a janky `if`
+
+```
+# Start the conversation and keep the model's tool request in the history
+conversation = [HumanMessage("What is the share price of Amazon?")]
+ai_message = llm_with_tools.invoke(conversation)
+conversation.append(ai_message)
+
+# Run each requested tool and add its result as a ToolMessage
+for call in ai_message.tool_calls:
+    if call["name"] == "get_share_price":
+        result = get_share_price.invoke(call["args"])
+        conversation.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
+
+# Invoke again, now that the model can see the tool result
+final = llm_with_tools.invoke(conversation)
+print(final.content)
+```
+So basically, we have to wrap things. We have to call an LLM multiple times,
+and add a janky if statement there.
+
+If the LLM wants to call the tool, we will do an `invoke` with the arguments.
+
+By the end we got an answer to our prompt.
+
+**This is hacky, and it's quite low level, basically how we started**
+
+We are seeing the abstractions of langchain for now.
+
+You can then start dealing with structured outputs:
+
+```
+class Company(BaseModel):
+    name: str = Field(description="The company name")
+    ticker: str = Field(description="The stock ticker symbol")
+    founded_year: int = Field(description="The year the company was founded")
+
+structured_llm = llm.with_structured_output(Company)
+
+company = structured_llm.invoke("Tell me about Amazon the technology company")
+print(company)
+print("Just the ticker:", company.ticker)
+```
+
+Notice the `with_structured_output` and the passing of the pydantic object.
+
+After you do invoke, we will get a pydantic object, and then a specific field
+from said structured output.
+
+**The idea is that you call `invoke` onto something that is runnable, this is
+used across the whole framework, that's the basic pattern**
+
+=== Day 2 - LangGraph Explained: Graphs, State, Nodes, Edges and Reducers
+
+Orchestration framework and dependency graph framework.
