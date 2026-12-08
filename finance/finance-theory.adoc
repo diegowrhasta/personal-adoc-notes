@@ -6929,7 +6929,7 @@ Corrections and explanations:
 Remember this always:
 
 **If you have the spot rate, and the cash flows for a bond (which is an asset)
-you can discount all of them and add them to get the bon'd price**
+you can discount all of them and add them to get the bond price**
 
 The spot rate helps us getting the discount factor for that specific period `t`.
 
@@ -6970,3 +6970,127 @@ But this is interesting, how on bonds, the market rate is actually the final
 factor of the whole chain. The `spot` seems to be the most important thing since
 based on it we can calculate discounts, and then bond prices and so on.
 
+20. **Spot interest rates and yields** Look at the spot interest rates shown in
+Problem 19. Suppose that someone told you that the five-year spot interest rate
+was 2.5%. Why would you not believe him? How could you make money if he was right?
+What is the minimum sensible value for the five-year spot rate?
+
+Answers:
+
+1. Spot rates can't fluctuate like that, it makes no sense to make a jump from
+4.0% to 2.5%
+2. Don't know
+3. Don't know
+
+Corrections
+
+**Spot rates can dramatically change**
+
+**A five-year spot rate of 2.5% would create an arbitrage opportunity** _GIVEN
+THE EXISTING SPOT RATES_
+
+Remember the spot rates:
+
+4.6% - 4.4% - 4.2% - 4.0%
+
+The hypothetical rate is suspicious because it could allow investors to make a
+risk-free profit through borrowing and lending at different rates.
+
+**Arbitrage**
+
+The idea with this strategy is to exploit the difference between the existing
+interest-rate structure and the unusually low five-year rate.
+
+- The existing four-year spot rate is 4%
+- The hypothetical five-year spot rate is only 2.5%
+
+**You could borrow money for five years at the unusually low rate and invest it
+using the existing shorter-term rates**
+
+Let's use zero-coupon bonds to make things easier:
+
+Imagine two investments:
+
+- A four-year zero-coupon Treasury bond costs $0.8548 today and pays 1$ in year 4.
+- A five-year zero-coupon Treasury bond costs $0.8839 today and pays $1 in year 5.
+
+DF4 = 1 / 1.04^4 = 0.8548
+DF5 = 1 / 1.025^5 = 0.8839
+
+At this stage, **the five-year bond is more expensive than the four-year bond, even
+though both pay exactly $1 and the five-year bond pays later**
+
+_That's an opportunity_
+
+You could:
+
+. Sell (short) the five-year zero-coupon bond and receive $0.8839
+. Use $0.8548 to buy the four-year zero-coupon bond
+. Keep the difference
+
+0.8839 - 0.8548 = $0.0291
+
+In year 4, the four-year bond pays you $1. You can then hold that $1 until year
+5, when you owe $1 on the short position.
+
+So it's a $0.0291 profit upfront. This is _risk-free_ profit. Under usual no-arbitrage
+assumptions.
+
+**The minimum sensible value for the five-year spot rate?**
+
+DF5 <= DF4
+
+DF4 = 1 / 1.04^4
+DF5 = 1 / (1 + r5)^5
+
+1 / (1 + r5)^5 <= 1 / 1.04^4
+
+(1 + r5)^5 >= 1.04^4
+
+1 + r5 >= 1.04^4/5
+
+r5 >= 1.04^4/5 - 1
+r5 >= 3.19%
+
+So the minimum five-year spot rate must be at least approximately **3.19%** to
+avoid this particular arbitrage opportunity.
+
+REMEMBER:
+
+```
+DFt+1 <= DFt
+```
+
+Under nonnegative interest rates, a dollar received further in the future should
+be worth less today, not more.
+
+[IMPORTANT]
+====
+Spot rates fluctuate significantly. An apparently attractive interest rate is actually
+an opportunity to exploit inconsistent bond prices.
+====
+
+You generally don't walk into the Treasury market and find a screen displaying directly
+traded spot rates for every maturity.
+
+Instead, you observe the prices of Treasury securities and derive the spot curve from
+them.
+
+This is called **bootstrapping**
+
+[IMPORTANT]
+====
+The bond market is not simply a place where investors decide what interest rate
+they want. It's a market where thousands of participants continously negotiate
+prices, and those prices collectively determine the interest rates we observe.
+====
+
+Every single day, every single second even, spot rates can change based on a
+million factors. And there are entire teams/departments/systems in charge of
+trying to get ahead of everyone else to exploit some price discrepancy or to
+get ahead by predicting/automating.
+
+- Fixed Income Trading
+- Quantitative Research / Quant Trading
+- Electronic / Algorithmic Trading
+- Risk Management
