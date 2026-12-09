@@ -12402,3 +12402,198 @@ If we try to send a message => This should succeed.
 We now need to allow the user to sign-up, login. This has to be through a page,
 and then we need to code the ability to grab the token that we get back. So that
 it's attached to any request from the frontend.
+
+=== Adding an Authentication Page (Login & Signup)
+
+[source, vue]
+----
+<template>
+    <base-card>
+        <form @submit.prevent="submit">
+            <div class="form-control">
+                <label for="email">E-mail</label>
+                <input type="email" id="email" v-model="email">
+            </div>
+            <div class="form-control">
+                <label for="password">Password</label>
+                <input type="password" id="password" v-model="password">
+            </div>
+            <p v-if="!formIsValid">Please enter a valid email and password that should be 6 characters long</p> <.>
+            <base-button>{{ submitButtonCaption }}</base-button> <.>
+            <base-button type="button" mode="flat" @click="switchButton">{{ switchModeButtonCaption }}</base-button>
+        </form>
+    </base-card>
+</template>
+
+<script>
+export default {
+    data() {
+        return {
+            email: '',
+            password: '',
+            formIsValid: true,
+            mode: 'login'
+        };
+    },
+    computed: {
+        submitButtonCaption() {
+            if (this.mode === 'login') {
+                return 'Login';
+            }
+
+            return 'Signup';
+        },
+        switchModeButtonCaption() {
+            if (this.mode === 'login') {
+                return 'Signup instead';
+            }
+
+            return 'Login instead';
+        }
+    },
+    methods: {
+        submit() {
+            this.formIsValid = true; <.>
+            if (this.email === '' || !this.email.includes('@') || this.password.length < 6) {
+                this.formIsValid = false;
+                return;
+            }
+            // send http request...
+        },
+        switchButton() {
+            if (this.mode === 'login') { <.>
+                this.mode = 'signup';
+            } else {
+                this.mode = 'login';
+            }
+        }
+    }
+}
+</script>
+----
+<.> A really simple validation message, we won't go too hard on it
+<.> When trying to submit the form, as a good measure, we can always mark the form
+as valid, and then after the validation it can turn false
+<.> And in order to react to changes in modes (a login or a signup) we can also
+use flags that can be leveraged for computing labels, and also for submitting
+different HTTP requests
+
+_NOTE:_ We will be reusing the styles from `ContactCoach.vue` as well.
+
+We will establish further navigation to `/auth`, but for dev purposes we can just
+register the route:
+
+`{ path: '/auth', component: UserAuth },` => Right before the Not Found page.
+
+With this, we should be able to click the `... instead` button and notice the
+labels changing between each other.
+
+=== Preparing Vuex
+
+In order to use Firebase auth we need to switch on Authentication in the Firebase
+project. It's an option
+
+Security > Authentication > Email/Password > Enable
+
+Once this feature is enabled, we can leverage the endpoints that Firebase exposes
+to create users, to log-in users. The docs help you with the info:
+
+https://firebase.google.com/docs/reference/rest/auth/
+
+**Now don't forget, we will save this token, this has to flow into our Vuex store,
+and into local storage as well**
+
+So, let's create a new store module (`auth`). We won't namespace it though,
+**otherwise we would have to refactor A TON**.
+
+And we will extract from the root module the state and getter for the `userId`
+
+=== Adding a "Signup" Action & Flow
+
+So the course shows that you can get a Web API key straight from Settings > General
+
+But you need extra steps now, you have to "Create an App" under Project Settings,
+just create something like `demo-vue` and make it a web app, and only chose the
+`Config` option. Inside there will be tons of configuration values, but the one
+we care about is `apiKey`. That has to be attached to the endpoint the docs
+use for login/signup with email:
+
+`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=[API_KEY]`
+
+The auth module's actions would look like this:
+
+```
+export default {
+    login() {
+
+    },
+    async signup(context, payload) {
+        const response = await fetch(
+            'https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=[API_KEY]',
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: payload.email,
+                    password: payload.password,
+                    returnSecureToken: true
+                })
+            });
+
+        const responseData = await response.json();
+
+        if (!response.ok) {
+            console.error(responseData);
+            const error = new Error(responseData.message || 'Failed to authenticate.');
+            throw error;
+        }
+
+        console.log(responseData);
+        context.commit(
+            'setUser',
+            {
+                token: responseData.idToken,
+                userId: responseData.localId,
+                tokenExpiration: responseData.expiresIn
+            });
+    }
+};
+```
+
+Notice how we are comitting a mutation that will take the data we got from the
+backend and save it to the store:
+
+```
+setUser(state, payload) {
+    state.token = payload.token;
+    state.userId = payload.userId;
+    state.tokenExpiration = payload.tokenExpiration;
+}
+```
+
+All the property names and what to expect **are documented in the Firebase API
+docs**, that's where you can get all the knowledge from.
+
+```
+submit() {
+    this.formIsValid = true;
+    if (this.email === '' || !this.email.includes('@') || this.password.length < 6) {
+        this.formIsValid = false;
+        return;
+    }
+
+    if (this.mode === 'login') {
+        /// To do...
+    } else {
+        this.$store.dispatch('signup', { email: this.email, password: this.password });
+    }
+},
+```
+On the submission of a signup, we would indeed trigger the `signup` action with
+a payload of the captured email and password.
+
+If we try to signup the first time, we will get back a payload with interesting
+info. However a second time will result in a `400` and that is because the same
+email has already been signed up. You can check all your signed up emails in
+the Firebase > Authentication section, under `Users`
+
+=== Better UX: Loading Spinner & Error Handling
