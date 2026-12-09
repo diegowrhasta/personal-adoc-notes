@@ -7156,3 +7156,176 @@ YTM is not necessarily the actual return you will earn by investing in the bond
 and reinvesting coupons. It is the single discount rate that summarizes the bond's
 price.
 ====
+
+22. **Spot interest rates and yields** A 6% six-year bond yields 12% and a 10%
+six-year bond yields 8%. Calculate the six-year spot rate. Assume annual coupon
+payments. (_Hint:_ What would be your cash flows if you bought 1.2 10% bonds?)
+
+What does 1.2 10% bonds mean?
+
+Also, how can I get the spot rate? Is it for each bond or is it a general spot
+rate?
+
+Answers
+
+**IMPORTANT:** So first, when you say 1.2 10% bonds. It means **buying 1.2 times
+the face value of the second bond**, not buying 1.2 different bonds in the ordinary
+sense.
+
+Again, let's take assumptions to prove the points.
+
+- Assume each bond has a face value of $100
+
+You have:
+
+- Bond A: 6% coupon, 6 years, YTM = 12%
+- Bond B: 10% coupon, 6 years, YTM = 8%
+
+Buying 1.2 units of Bond B means buying $120 face value instead of $100
+
+So the cash flows would be
+
+Years
+1 - 5 > $10 - $12
+
+Year
+6 > $110 - $132
+
+**Why would yo do this?** - If you want to match the cash flows of another position.
+
+_OKAY_ I see, so we have Bond A at `12%` YTM. And Bond B with `8%` YTM and 10%
+coupon. In order to "equate" Bond B to Bond A, we can actually by `x times`.
+
+So this is an exercise in that matching.
+
+But before anything, let's calculate the Price (Present Value)
+
+[IMPORTANT]
+====
+All these things that are being thrown our way. Are not intuitive **the teacher
+was right**. And if you don't have someone putting this into context, it's really
+hard to even grasp as to the point of it all. I'm not a mathematician, I like
+numbers to a certain extent, but, not to the extent of just doing math for the
+sake of doing math. Which I guess most of these theories and things came to be,
+it was just people with the gift of doing it because it filled them with something
+that not many get to feel.
+====
+
+What we are doing here is actually called **Cancelling Cash Flows**
+
+Objectives - Why cancel cash flows
+
+Academic exercise - Isolate one maturity to calculate its spot rate
+Real-world trading - Identify mispricing between portfolios with equivalent cash flows
+Portfolio management - Match investments to future liabilities
+
+You would cancel cash flows to **isolate a single future cash flow** so that we
+can determine how much the market values money received at that particular point
+in time.
+
+**We don't know a spot rate** We have to calculate it.
+
+How could we do that?
+
+- Well, if we have two bonds with known market prices and YTMs we can derive
+the spot rate.
+
+But the coupons that are paid along the way, generate static. We would like to
+sort of throw away all the cash flows in the intermediate period, we are mostly
+interested in the **final payment** because we want the final period's spot rate.
+
+We would be **constructing a portfolio with one future payment**
+
+_Going back to the bond price_
+
+Pa = Sum(1, 5)[ 6 / 1.12^t ] + 106 / 1.12^6
+Pb = Sum(1, 5)[ 10 / 1.08^t ] + 110 / 1.08^6
+
+If you buy 1.2 units of Bond B, you would have to match how many Bond A units
+would equal to 1.2 units of Bond B.
+
+Bond B = 1.2 x $10 = $12
+
+12 / 6 = 2
+
+12$ divided in $6 coupons = 2 Bond A units
+
+**Remember this ratio**
+
+1.2 Bond B = 2 Bond A
+
+Going back to calculating prices of bonds.
+
+PA = 6[(1 - 1.12^-6) / 0.12] + 100 / 1.12^6
+PA = 75.33
+
+PB = 10[(1 - 1.08^-6) / 0.08] + 100 / 1.08^6
+PB = 109.25
+
+So these are the prices of $100 face value => Meaning **ONE UNIT OF THE BOND
+WILL COST OUR CALCULATED PRICES**
+
+Going back to the ratio, let's determine the prices with those ratios thrown in:
+
+PB = 1.2 * 109.25 = 131.1
+PA = 2 * 75.33 = 150.66
+
+Ando so, if we bought B and sold A, by year 6, we would get: 150.66 - 131.1 = 19.56
+
+Lastly, by looking at the cash flows of each Bond after we bought and sold at the
+respective ratios we would have these aggregations:
+
+Year Buy 1.2 Bond B  Net
+1    +$12    -$12    $0
+2    +$12    -$12    $0
+3    +$12    -$12    $0
+4    +$12    -$12    $0
+5    +$12    -$12    $0
+6    +$132   -$212  -$80
+
+Building this table to get the difference, the netting, is called **Undiscounted
+cash flow matching** to cancel coupon payments in years 1 - 5 and isolate the
+principal difference at maturity.
+
+And also the reason BUY is positive, and SELL is negative:
+
+- Buy: You own the bond, you receive its $12 coupon payment. Money enters the
+portfolio
+- Sell: You've sold the bond short. You owe its coupon payment to the person
+who lent you the bond. Money leaves your portfolio
+
+_This `Sell` is so iffy, it assumes that you originally lent the bond, what if that's
+not the case, do you still work under that assumption?_
+
+[IMPORTANT]
+====
+Finally understand short selling. YOU BORROW A BOND, AND IMMEDIATELY SELL IT.
+You eventually have to return the bond to the original owner though, AND you
+have to wire the coupons to him as well.
+====
+
+_It's all in the perspective of the bond issuer, the bondholder, and the portfolio
+trader_. The same bond can generate entirely different cash-flow descriptions depending
+on whose perspective you're analyzing.
+
+_Going back to the undiscounted cash flow matching_
+
+We now that in year 6, we will have to pay $80. It's a negative net.
+
+Now, regardless of the direction, we can use that value and discount it, we need
+to find the spot rate that discounts that $80 to become 19.5682
+
+19.5682 = 80 / (1 + s6)^6
+1 + s6 = (80 / 19.5682)^1/6
+s6 = 26.45%
+
+AND YOU GOT YOUR SPOT RATE FOR YEAR 6.
+
+_Again, why would you want this? You have to get context, you need to see the
+real world to really make sense of the use case of these concepts and knowledge_.
+But more than likely, this comes as but a small pebble from a whole analysis from
+a team on an investment bank or other institution that deals with securities
+probably to pitch a merger, a buy-out, or when manufacturing a new financial
+instrument, or who knows.
+
+
