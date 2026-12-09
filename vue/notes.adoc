@@ -12304,4 +12304,101 @@ not apply to your reality. Learn to recognize those.
 
 === Module Introduction
 
+We will focus on one specific aspect:
 
+- Authentication
+
+We will add real users to the application. So, we will be able to login, to sign
+up. And so on.
+
+- How Authentication Works in Vue Apps
+- Adding Login, Signup & Logout
+- Keeping Users Logged In
+
+=== How Authentication Works in Vue Apps (or any SPA)
+
+A bit different from server-side language.
+
+Vue App / SPA => Backend Server (Firebase)
+
+On the server we have certain public resources, and restricted resources. E.g.,
+In our course project we might get coaches and post coaches without being logged
+in. _Any visitor should be able to do it_
+
+**However there will be registered things such as becoming a coach, and getting
+requests for you**
+
+- We have mixed data (and this is a typical scenario for web apps)
+
+The backend doesn't really know the frontend. So the server doesn't really care
+about clients (our Vue app). The server (firebase in this case) is agnostic.
+It doesn't store information about the app, it doesn't store whether the user
+is logged in or not. _So we have to find a way of still keeping track of auth
+info_
+
+. Login Data = In traditional servers, it would store this session information,
+and send some pair-up information to the client. However, we WONT'T follow that
+approach
+. Token = The server, after validating the login data, it will generate a token
+and that token will be returned to the client (this token is a very large string).
+This token is generated in such a way, that only the server that generated the
+token can validate it's a valid token.
+
+**The client will then have to store the token**
+
+The token can be attached to any request that the client sends, and it's a sort
+of pass that each client will acquire in order to be allowed to perform whatever
+action he wants to perform on the server.
+
+**We are going to leverage the token we get back on the frontend side itself though**.
+Authentication will then shape the user experience, and there can be even further
+layers to that. (With things such as claims)
+
+=== Locking / Protecting Backend Resources
+
+First of all. Our backend has to change, because we opened it to the world,
+anyone can do anything they want. However this has to be configured so that
+_some resources are allowed to be accessed by the general public_ and _others
+are only accessible by authorized users_
+
+With firebase, we can tweak rules so that read and write access is granted,
+in a personal backend, you would have to code those rules and enforcements.
+
+First, look at the resources in the database:
+
+- Coaches => This has to be restricted
+- Requests
+  - Reading should be restricted
+
+The way you configure authorization to the resources is entirely through JSON:
+
+```
+{
+  "rules": {
+    "coaches": {
+      ".read": true,
+      ".write": "auth != null",
+    },
+    "requests": {
+      ".read": "auth != null",
+      ".write": true,
+    },
+  }
+}
+```
+Notice how the key for the respective resource inside can have `.read` and `.write`
+properties. A simple `true`, `false` gives full or no access whatsoever. And
+something such as `auth != null` is the way to state that only authorized requests
+(requests with a token) should be allowed. So `auth` is a special variable in
+firebase that gets populated only if the token sent with the request is valid.
+
+If we try to use our Vue app, coaches will work fine, however requests querying
+fails, and we get back a 401 from the server.
+
+Even a coach registration will result in a 401.
+
+If we try to send a message => This should succeed.
+
+We now need to allow the user to sign-up, login. This has to be through a page,
+and then we need to code the ability to grab the token that we get back. So that
+it's attached to any request from the frontend.
