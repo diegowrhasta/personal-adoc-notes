@@ -7094,3 +7094,65 @@ get ahead by predicting/automating.
 - Quantitative Research / Quant Trading
 - Electronic / Algorithmic Trading
 - Risk Management
+
+21. **Spot interest rates and yields** Assume annual coupons
+
+a. What is the formula for the value of a two-year, 5% bond in terms of spot rates?
+b. What is the formula for its value in terms of yield to maturity?
+c. If the two-year spot rate is higher than the one-year rate, is the yield to
+maturity greater or less than the two-year spot rate?
+
+a. A two-year, 5% coupon bond pays:
+
+Year 1: $5 coupon
+Year 2: $5 coupon + $100 principal = $105
+
+Each payment is discounted using its corresponding spot rate.
+
+P = 5 / 1 + s1 + 105 / (1 + s2)^2
+
+Where s1 = one-year spot rate, s2 = two-year spot rate.
+
+b. With YTM, we use the same discount rate y for both cash flows
+
+P = 5 / 1 + y + 105 / (1 + y)^2
+
+YTM is a single rate that equates the present value of all cash flows to the
+bond's market price.
+
+c. Sounds as voodoo, but if you make assumptions you can prove the statement
+as such:
+
+s1 = 3%
+s2 = 5%
+
+P = 5 / 1.03 + 105 / 1.05^2
+
+P = 4.8544 + 95.2381 = 100.0925
+
+If we want to find a yield comparable to the same circumstances we need to find
+the YTM that produces the same price:
+
+100.0925 = 5 / 1 + y + 105 / (1 + y)^2
+
+y = 4.95%
+
+And if we put spot rates next to the YTM, the order is pretty clear:
+
+s1 = 3% < y = 4.95% < s2 = 5%
+
+And so, YTM is lesser than year-two spot rate
+
+Think of the bond and its duration, plus its payments. On year one, with an s1
+the discount amount will be applied to that. On the second year with an s2, the
+remaining cash flow is discounted at 5%.
+
+These are two extremes, a YTM which discounts the whole cash flow, **inevitably
+has to be in between the two**
+
+[IMPORTANT]
+====
+YTM is not necessarily the actual return you will earn by investing in the bond
+and reinvesting coupons. It is the single discount rate that summarizes the bond's
+price.
+====
