@@ -12597,3 +12597,130 @@ email has already been signed up. You can check all your signed up emails in
 the Firebase > Authentication section, under `Users`
 
 === Better UX: Loading Spinner & Error Handling
+
+Let's work on the feedback we are providing to the user. Basically, when trying to
+do a sign up, we'd like to show a loading spinner in a dialog, and in case an
+error takes place, we'd like to display that error as well through a dialog.
+
+```
+<base-dialog :show="!!error" title="An error occurred" @close="handleError">
+    <p>{{ error }}</p>
+</base-dialog>
+<base-dialog fixed title="Authenticating..." :show="isLoading">
+    <base-spinner></base-spinner>
+</base-dialog>
+```
+
+We both tie this to a state variable for loading (you know this), and then based
+on the existence of an error, we show an error dialog as well.
+
+The cool thing is that for methods that are wired to do things in HTML elements,
+you don't have to change anything, onle the method definition itself can easily
+turn into `async` and everything will be okay:
+
+```
+async submit() {
+    this.formIsValid = true;
+    if (this.email === '' || !this.email.includes('@') || this.password.length < 6) {
+        this.formIsValid = false;
+        return;
+    }
+
+    this.isLoading = true;
+    try {
+
+        if (this.mode === 'login') {
+            /// To do...
+        } else {
+            await this.$store.dispatch('signup', { email: this.email, password: this.password });
+        }
+
+    } catch (err) {
+        this.error = err.message || 'Failed to authenticate, try later.';
+    }
+
+    this.isLoading = false;
+},
+```
+We can `await` a `dispatch`, don't forget that. This is helpful when dealing with
+loading interactions. And of course, in case of errors, don't forget the
+`try-catch` struct.
+
+With this, the `signup` with the same email will fail, we will see the loading
+spinner, and then an error pop-up that we can dismiss.
+
+=== Adding a "Login" Action & Flow
+
+We will use a different endpoint for sign in:
+
+```
+https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=[API_KEY]
+```
+
+On the auth module's actions module we should now code the login call that actually
+is almost the same in structure, only the URL being somewhat different:
+
+```
+async login(context, payload) {
+    const response = await fetch(
+        'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=[API_KEY]',
+        {
+            method: 'POST',
+            body: JSON.stringify({
+                email: payload.email,
+                password: payload.password,
+                returnSecureToken: true
+            })
+        });
+
+    const responseData = await response.json();
+
+    if (!response.ok) {
+        console.error(responseData);
+        const error = new Error(responseData.message || 'Failed to authenticate.');
+        throw error;
+    }
+
+    console.log(responseData);
+    context.commit(
+        'setUser',
+        {
+            token: responseData.idToken,
+            userId: responseData.localId,
+            tokenExpiration: responseData.expiresIn
+        });
+}
+```
+
+Later on the `submit` of a login mode, we can dispatch this new action. The payload
+being shared with the `signup` action, enables us to generalize one object (`actionPayload`)
+
+```
+await this.$store.dispatch('login', actionPayload);
+```
+
+=== Attaching the Token to Outgoing Requests
+
+The login, gets a token, but all our requests are going to fail. Because they
+are still unauthorized, after adding a getter for the token:
+
+```
+token(state) {
+    return state.token;
+}
+```
+
+We should update all http requests (coaches and requests) to attach this token
+as a request param:
+
+```
+const response = await fetch(
+    `https://vue-http-demo-7d9a8-default-rtdb.asia-southeast1.firebasedatabase.app/coaches/${userId}.json?auth=${context.rootGetters.token}`,
+    {
+        method: 'PUT',
+        body: JSON.stringify(coach),
+    });
+```
+With this, all POST, PUT, GET that we send, should stop failing with a 401.
+
+With this, let's go back into the UI. Let's try to navigate gracefully to the 
