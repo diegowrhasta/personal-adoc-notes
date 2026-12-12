@@ -7328,4 +7328,68 @@ a team on an investment bank or other institution that deals with securities
 probably to pitch a merger, a buy-out, or when manufacturing a new financial
 instrument, or who knows.
 
+23. **Spot interest rates and yields** Is the yield on high-coupon bonds more likely
+to be higher than on low-coupon bonds when the term structure is upward-sloping
+or when it is downward-sloping? Explain
 
+- Higher on downward-sloping because the bonds need to be discounted even further
+to become more attractive.
+
+Corrections:
+
+**When both bonds have the same maturity:**
+
+- A high-coupon bond returns more money earlier.
+- A low-coupon bond returns more money at maturity.
+
+_High-coupon bonds place more weight on earlier cash flows_
+
+Upward-sloping term structure means:
+
+s1 < s2 < s3< s4 < ... < sn
+
+Earlier cash flows are discounted at lower spot rates, while later cash flows
+are discounted at higher spot rates.
+
+SO:
+
+- High-coupon bonds have more cash flows discounted at relatively low rates.
+- Low-coupon bonds have more of their value concentrated in the distant future,
+discounted at relatively high rates.
+
+This makes the YTM of high-coupon bonds relatively lower than that of low-coupon
+bonds.
+
+**What happens in a downward-sloping term structure?**
+
+s1 > s2 > s3 > ... > sn
+
+Earlier cash flows are discounted at higher rates, while later cash flows are
+discounted at lower rates.
+
+SO:
+
+- High-coupon bonds have more cash flows discounted at relatively high rates.
+- Low-coupon bonds have more of their value concentrated in the distant future,
+discounted at relatively low rates.
+
+This makes the YTM of high-coupon bonds relatively higher.
+
+```
+High-coupon bonds have a greater proportion of their cash flows received earlier.
+When the term structure is downward-sloping, those earlier cash flows are discounted
+at higher spot rates, resulting in a relatively higher YTM.
+```
+
+Upward-sloping => High-coupon bond has lower YTM
+Downward-sloping => High-coupon bond has higher YTM
+
+[IMPORTANT]
+====
+YTM is not really "an average" even though intuition might lead you to say that.
+YTM is influenced by the entire spot-rate curve, and the bond's coupon structure
+determines how strongly each maturity influences that YTM.
+
+This is the reason why two bonds with the same maturity but different coupon rates
+can have different yields even when they're exposed to the same spot-rate curve.
+====
