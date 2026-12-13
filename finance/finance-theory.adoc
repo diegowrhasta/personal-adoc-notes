@@ -7393,3 +7393,71 @@ determines how strongly each maturity influences that YTM.
 This is the reason why two bonds with the same maturity but different coupon rates
 can have different yields even when they're exposed to the same spot-rate curve.
 ====
+
+24. **Spot interest rates and yields** You have estimated spot rates as follows:
+
+r1 = 5.00%, r2 = 5.40%, r3 = 5.70%, r4 = 5.90%, r5 = 6.00%
+
+a. What are the discount factors for each date (that is, the present value of
+$1 paid in year t)?
+b. Calculate the PV of the following bonds assuming annual coupons and face
+values of $1,000 (i) 5%, two-year bond; (ii) 5%, five-year bond; and (iii) 10%,
+five-year bond.
+
+- How can I get the discount factor only based on the spot curve?
+- Basically make a table in which we have space for the 5 spot rates, and then
+feed parameters such as face value, the coupon and then depending on the duration
+it should fall into the respective spot to then run it all through the formula
+to calculate the PV of the respective bond
+
+Corrections
+
+A spot rate discounts a payment occuring at year t.
+
+The discount factor is FV / (1 + r)^n
+
+And so, with the spot rates, we can calculate the discount factors for each year:
+
+FV = $1
+
+Year
+1 - 1 / (1.05)^1 - 0.9524
+2 - 1 / 1.054^2 - 0.9002
+3 - 1 / 1.057^3 - 0.8468
+4 - 1 / 1.059^4 - 0.7951
+5 - 1 / 1.06^5 - 0.7472
+
+AND WITH THIS IT'S EASY TO GET THE PV. The discount factors per year can be applied
+directly to the cash flows.
+
+(i)
+
+Year - Cash flow - Discount factor - Present valuew
+1 - $50 - 0.9524 - $47.62
+2 - $1050 - 0.9002 - 1000.02
+
+PV = $1047.64
+
+(ii)
+
+
+Year - Cash flow - Discount factor - Present valuew
+1 - $50 - 0.9524 - $47.62
+2 - $50 - 0.9002 - $45.01
+3 - $50 - 0.8468 - $42.34
+4 - $50 - 0.7951 - $39.76
+5 - $1050 - 0.7472 - $784.56
+
+PV = $959.29
+
+(iii)
+
+
+Year - Cash flow - Discount factor - Present valuew
+1 - $100 - 0.9524 - $95.24
+2 - $100 - 0.9002 - $90.02
+3 - $100 - 0.8468 - $84.68
+4 - $100 - 0.7951 - $79.51
+5 - $1100 - 0.7472 - $821.92
+
+PV = $821.92
