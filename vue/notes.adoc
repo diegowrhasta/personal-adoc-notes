@@ -12724,3 +12724,200 @@ const response = await fetch(
 With this, all POST, PUT, GET that we send, should stop failing with a 401.
 
 With this, let's go back into the UI. Let's try to navigate gracefully to the 
+
+=== Updating the UI Based on Auth State
+
+Pretty simple, let's add a getter that will tell us whether we are authenticated
+or not. This is simple by checking whether the store has a token saved. This
+at the auth module's `getters` level:
+
+```
+isAuthenticated(state) {
+    return !!state.token;
+}
+```
+
+Then on the different components we can reach out and create computed properties
+to determine is someone is logged in:
+
+.CoachesList.vue
+```
+isLoggedIn() {
+    return this.$store.getters.isAuthenticated;
+}
+```
+
+On the template we can display different buttons based on whether we would have
+to login or not:
+
+```
+<div class="controls">
+    <base-button @click="loadCoaches(true)" mode="outline">Refresh</base-button>
+    <base-button link to="/auth" v-if="!isLoggedIn">Login</base-button>
+    <base-button v-if="!isCoach && !isLoading && isLoggedIn" link to="/register">Register as a
+        coach</base-button>
+</div>
+```
+In case we aren't logged in we will see a `login` button, and also if we aren't
+registered as a coach we would also not see the register button.
+
+Even on the header we can display different options:
+
+```
+<li v-if="isLoggedIn"><router-link to="/requests">Requests</router-link></li>
+<li v-else>
+    <router-link to="/auth">
+        Login
+    </router-link>
+</li>
+```
+The behavior was broken for me at first because I didn't do one thing: 
+`this.$store.getters.isAuthenticated`.
+
+We access the state through getters, never forget that.
+
+=== Adding a "Logout" Action & Flow
+
+In the header, let's add a logout button.
+
+```
+<li>
+    <base-button v-if="isLoggedIn" @click="logout">Logout</base-button>
+</li>
+```
+
+And on the actions a simple method to send a null payload to the user would help
+as a logout really easily:
+
+```
+logout(context) {
+    context.commit('setUser', { token: null, userId: null, tokenExpiration: null });
+}
+```
+
+=== Authentication & Routing (incl. Navigation Guards)
+
+**REALLY IMPORTANT**
+
+```
+<form @submit.prevent="submit">
+    <div class="form-control">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" v-model="email">
+    </div>
+    <div class="form-control">
+        <label for="password">Password</label>
+        <input type="password" id="password" v-model="password">
+    </div>
+    <p v-if="!formIsValid">Please enter a valid email and password that should be 6 characters long</p>
+    <base-button>{{ submitButtonCaption }}</base-button>
+    <base-button type="button" mode="flat" @click="switchButton">{{ switchModeButtonCaption }}</base-button>
+</form>
+```
+
+The event listener on a form should **only be on the @submit** if you put it
+in a button, things will get WEIRD**
+
+On the submission, when we go to the `auth` page we can send a query param from
+the coaches list page. That way we leave through the route state that can be leveraged
+to change different paths to redirect after login/registering
+
+```
+async submit() {
+    this.formIsValid = true;
+    if (this.email === '' || !this.email.includes('@') || this.password.length < 6) {
+        this.formIsValid = false;
+        return;
+    }
+
+    this.isLoading = true;
+    try {
+        const actionPayload = {
+            email: this.email,
+            password: this.password
+        };
+
+        if (this.mode === 'login') {
+            await this.$store.dispatch('login', actionPayload);
+        } else {
+            await this.$store.dispatch('signup', actionPayload);
+        }
+        const redirectUrl = '/' + (this.$route.query.redirect || 'coaches');
+
+        this.$router.replace(redirectUrl);
+    } catch (err) {
+        this.error = err.message || 'Failed to authenticate, try later.';
+    }
+
+    this.isLoading = false;
+},
+```
+
+See how we are coalescing with `or` the query parameter and `coaches`.
+
+It's quite easy to inject this from the `CoachesList` template:
+
+```
+<base-button link to="/auth?redirect=register" v-if="!isLoggedIn">Login to register as coach</base-button>
+```
+
+In any other route, we won't this, so by default we will be redirected to the
+coaches list.
+
+And now. **We need navigation guards to enhance the UX**
+
+We can attach to components, globally, or per route. However, we will chose an
+elegant approach with a global navigation guard that affects _only certain components_
+
+We will add special metadata in the route declaration so that then the guard works
+with that in order to block or allow for a route to be resolved.
+
+```
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        { path: '/', redirect: '/coaches' },
+        { path: '/coaches', component: CoachesList, strict: true },
+        {
+            path: '/coaches/:id', component: CoachDetails, props: true, children: [
+                { path: 'contact', component: ContactCoach }
+            ]
+        },
+        { path: '/register', component: CoachRegistration, meta: { requiresAuth: true } },
+        { path: '/requests', component: RequestsReceived, meta: { requiresAuth: true } },
+        { path: '/auth', component: UserAuth, meta: { requiresUnauth: true } },
+        { path: '/:notFound(.*)', component: NotFound },
+    ],
+});
+
+router.beforeEach(function (to, from, next) {
+    if (to.meta.requiresAuth && !store.getters.isAuthenticated) {
+        next('/auth');
+        return;
+    }
+
+    if (to.meta.requiresUnauth && store.getters.isAuthenticated) {
+        next('/coaches');
+        return;
+    }
+
+    next();
+});
+```
+Pretty simple, adding to the route under a `meta` object some property that you
+choose, we can then on the function that we feed to `beforeEach` which will be
+the guard function, we can access that meta object and properties, and based on
+the properties we can choose to allow the routing to go through or not (`next(false)`).
+We can even choose to redirect to another route as a fallback. A simple `next()`
+allows for navigation to continue as normal.
+
+So, see how `register` and `requests` are both protected based on the fact the
+user is logged in, and also the route is protected to be only for logged in users.
+And we have the `requiresUnauth` case that is not testable, because our store
+is yet to be persistent. Everytime we navigate manually, all the state is lost.
+
+[NOTE]
+====
+We can access the store by simply importing the module: `import store from './store/index.js'`.
+And then referencing down below on the router code.
+====
