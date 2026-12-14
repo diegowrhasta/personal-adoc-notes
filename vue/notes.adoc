@@ -12921,3 +12921,273 @@ is yet to be persistent. Everytime we navigate manually, all the state is lost.
 We can access the store by simply importing the module: `import store from './store/index.js'`.
 And then referencing down below on the router code.
 ====
+
+=== Adding "Auto Login"
+
+Because of how the browser and javascript works. Reloads will erase memory state.
+But it would be a great UX improvement to allow users to **stay logged in**.
+
+We have to refactor the `auth` module's actions:
+
+```
+export default {
+    async login(context, payload) {
+        return context.dispatch('auth', { ...payload, mode: 'login' });
+    },
+    async signup(context, payload) {
+        return context.dispatch('auth', { ...payload, mode: 'signup' });
+    },
+    async auth(context, payload) {
+        const mode = payload.mode;
+        let url = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=[API_KEY]';
+
+        if (mode === 'signup') {
+            url = 'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=[API_KEY]';
+        }
+
+        const response = await fetch(
+            url,
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: payload.email,
+                    password: payload.password,
+                    returnSecureToken: true
+                })
+            }
+        );
+
+        const responseData = await response.json();
+
+        if (!response.ok) {
+            const error = new Error(responseData.message || 'Failed to authenticate.');
+            throw error;
+        }
+
+        context.commit(
+            'setUser',
+            {
+                token: responseData.idToken,
+                userId: responseData.localId,
+                tokenExpiration: responseData.expiresIn
+            });
+    },
+    logout(context) {
+        context.commit('setUser', { token: null, userId: null, tokenExpiration: null });
+    }
+};
+```
+We can make an `auth` method that reuses and makes a more dynamic and reusable
+function, that both `login` and `signup` can use. Notice the difference here though,
+those two actions return the dispatcah of `auth`, and that is because all other
+consuming components are actually relying on waiting on the full execution of the
+whole action. The `return` allows for us to return the promise that the reusable
+method executes.
+
+And if we reload the page, our signup and login should still work flawlessly.
+
+**We now need to be able to save persistently the token data** And for that we
+can leverage the browser method `localStorage`:
+
+```
+localStorage.setItem('token', responseData.idToken);
+localStorage.setItem('userId', responseData.localId);
+```
+
+We are saving this, so that once we reload the page, we can now retrieve the
+previously saved token and userId from the browser's local storage.
+
+And then we can create an action that will attempt to retrieve auth info from
+local storage:
+
+```
+tryLogin(context) {
+    const token = localStorage.getItem('token');
+    const userId = localStorage.getItem('userId');
+
+    if (token && userId) {
+        context.commit('setUser', {
+            token: token,
+            userId: userId,
+            tokenExpiration: null
+        });
+    }
+},
+```
+Notice how only in case it can actually retrieve values, it will then save them
+in the store.
+
+And then, we need the point of the application at which we can capture before
+anything happens a moment in which we can check for a token, in case we find it,
+we can then commit the action. The root component `App.vue` seems like an amazing
+candidate for that:
+
+```
+<script>
+import TheHeader from './components/layout/TheHeader.vue';
+
+export default {
+    components: {
+        TheHeader
+    },
+    created() {
+        this.$store.dispatch('tryLogin');
+    }
+}
+</script>
+```
+After this, if we reload, we will immediately be thrown back into the logged in
+mode. Because we have effectively gained the ability to retrieve the session info.
+
+And this is good, however if we logout, the storage still keeps our token, and also
+we are still not using the expiration of the token, which is a piece of data that
+acts as a mechanism to stop from a token to be misused by expiring after a while.
+
+=== Adding "Auto Logout"
+
+```
+logout(context) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('userId');
+
+    context.commit('setUser', { token: null, userId: null, tokenExpiration: null });
+}
+```
+By default Firebase makes the token expire in 1 hour. We should leverage that piece
+of data, and we should derive the expiration date (which is a date in the future which
+is today + the amount of seconds for expiration)
+
+```
+const expiresIn = +responseData.expiresIn * 1000;
+const expirationDate = new Date().getTime() + expiresIn;
+
+localStorage.setItem('token', responseData.idToken);
+localStorage.setItem('userId', responseData.localId);
+localStorage.setItem('tokenExpiration', expirationDate);
+
+timer = setTimeout(function () {
+    context.dispatch('autoLogout');
+}, expiresIn);
+
+context.commit(
+    'setUser',
+    {
+        token: responseData.idToken,
+        userId: responseData.localId,
+        tokenExpiration: expirationDate
+    });
+```
+
+This is actually really interesting. Because the `actions` file is a javascript
+module. We can declare "global variables" at the top, that will be shared amongst
+all functions of the actions object.
+
+And so, we can literally save the reference to a timer from a `setTimeout` and
+also delete it in another action. It's a really cool concept.
+
+But yeah the algorithm here is pretty simple, you login and then set a timestamp
+in the future at which the token will expire (by default it will be one hour into
+the future)
+
+Because we are saving in the local storage, the expiration date even when trying
+to login we can also set the timer, although with a modification on the expiration
+calculation, because when we autologin, we would be in a different point in time,
+it's no longer a guarantee that the expiration is still in the future, and so, we
+take the difference of the current date at the time of autologin and the expiration
+timestamp and in case we are already past expiration, we would short-circuit the
+login. Otherwise we would establish a new timeout that is x in the future based
+on the difference between the expiration date and now:
+
+```
+tryLogin(context) {
+    const token = localStorage.getItem('token');
+    const userId = localStorage.getItem('userId');
+    const tokenExpiration = localStorage.getItem('tokenExpiration');
+
+    const expiresIn = +tokenExpiration - new Date().getTime();
+
+    if (expiresIn < 0) {
+        return;
+    }
+
+    timer = setTimeout(function () {
+        context.dispatch('autoLogout');
+    }, expiresIn);
+
+    if (token && userId) {
+        context.commit('setUser', {
+            token: token,
+            userId: userId,
+            tokenExpiration: null
+        });
+    }
+},
+```
+
+Lastly, the `autoLogout` action is actually a proxy into logout and also something
+that deals with a new state property:
+
+```
+logout(context) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('tokenExpiration');
+    clearTimeout(timer);
+
+    context.commit('setUser', { token: null, userId: null, tokenExpiration: null });
+},
+autoLogout(context) {
+    context.dispatch('logout');
+    context.commit('setAutoLogout');
+}
+```
+
+This autoLogout will help us keep a watch on the `App.vue` component, so that in
+case this changes, which is basically a flag indicating that a logout took place,
+we would immediately redirect to the `coaches` page. Why? To avoid edge cases at
+which the user is standing at a protected page, and because the auth went away
+he still has access to it:
+
+```
+export default {
+    components: {
+        TheHeader
+    },
+    computed: {
+        didAutologout() {
+            return this.$store.getters.didAutologout;
+        }
+    },
+    created() {
+        this.$store.dispatch('tryLogin');
+    },
+    watch: {
+        didAutologout(curValue, oldValue) {
+            if (curValue && curValue !== oldValue) {
+                this.$router.replace('/coaches');
+            }
+        }
+    }
+}
+```
+
+With the autologout we would have to also keep track of the `didAutologout` flag
+on both mutations and other store related functions.
+
+These are all the key building blocks of authentication in a Vue app.
+
+=== Summary
+
+There are so many pieces that play together in order to bring a rich experience
+when it comes to authentication.
+
+_And I learned about autologout, a concept I never thought of before, but this
+indeed is easily enabled by the whole Vuex pattern, but I'm guessing with other
+approaches, this can still be achievable_
+
+The general idea is always the same, Firebase is but an easy backend to setup,
+hence we decided to use it.
+
+== Optimizing & Deploying Vue Apps
+
+
