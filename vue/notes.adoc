@@ -13190,4 +13190,212 @@ hence we decided to use it.
 
 == Optimizing & Deploying Vue Apps
 
+=== Module Introduction
 
+Up to this point we have built and tested projects locally. We have started a dev
+server and we saw our application in action through `localhost`. That is the
+DEV experience. But the goal is not to have the application locally in your
+PC.
+
+You would want to bring the app to a server, and share the application with other
+users.
+
+**What does deployment mean?**, and **what do you need in order to deploy**, the
+concept of **optimizing for deployment**
+
+=== What To Deploy?
+
+Vue apps, are driven by browser side JS code.
+
+In the end, everything we write in "Vue" turns into javascript. And the whole experience
+gets sent to a browser which runs the journey. The browser is a skeleton, an engine
+that will spin up the life of the application.
+
+**This is really important, because it influences how we deploy an app**
+
+What files do we have?
+
+- HTML
+- CSS
+- JavaScript
+
+The scripts from Vue turns the code that we wrote, into code that the browser
+can understand and run. In the current _dev state_, we have but simple files,
+files that a browser can start from and then run. And so, this is a **STATIC**
+web app. Which can be served with a `static website hosting provider`.
+
+A "static" web app / website => A static website hosting provider is needed.
+AWS S3, Firebase Hosting, Netlify => There are tons
+
+=== Optimization: Using Asynchronous Components
+
+Before you get too excited, you have to make sure your app is top quality (most
+of the time):
+
+- Test for errors
+- Refactor & "Don't repeat yourself"
+
+_The less code you have, the less code your users of the website have to download,
+so, **faster websites**_
+
+- Consider using "Asynchronous components". Which is a specific Vue feature, that
+we can leverage if we want "SPEED"
+
+**What's an async component approach?**
+
+Let's first look at this idea:
+
+- There are components that we don't use too often. This implication is that we
+don't need to download the source code of that component all the time (is this
+just lazy loading?)
+
+The dialog could be a component that we can load lazily (asynchronously), only
+when we need it.
+
+At this point in time, no matter if the user needs components or not, all of the
+code gets downloaded. Code that we might not need yet or never actually use.
+
+Even for pages that are behind auth guards, sometimes we might not access the
+auth pages.
+
+You have to start in `main.js`
+
+- In there, there are lots of imports. **The moment you import a module, then that
+will be downloaded**. Once we deploy a Vue app, a lot of the code actually gets
+merged into a huge JS file.
+
+And now, an async function should be leveraged for our purposes.
+
+```
+import { createApp, defineAsyncComponent } from 'vue';
+
+import router from './router';
+import App from './App.vue';
+import store from './store/index.js';
+import BaseCard from './components/ui/BaseCard.vue';
+import BaseButton from './components/ui/BaseButton.vue';
+import BaseBadge from './components/ui/BaseBadge.vue';
+import BaseSpinner from './components/ui/BaseSpinner.vue';
+// import BaseDialog from './components/ui/BaseDialog.vue';
+
+const BaseDialog = defineAsyncComponent(() => import('./components/ui/BaseDialog.vue'));
+
+const app = createApp(App);
+
+app.use(router);
+app.use(store);
+
+app.component('base-card', BaseCard);
+app.component('base-button', BaseButton);
+app.component('base-badge', BaseBadge);
+app.component('base-spinner', BaseSpinner);
+app.component('base-dialog', BaseDialog);
+
+app.mount('#app')
+
+```
+Look at this syntax. Quite elegant, isn't it? We literally feed a function that
+will execute `import` which is native to the browser, and feed into it the path
+to the component. The returned reference then is the actual async component we
+can then tie to `component()`
+
+The concept is just like all the other frameworks, once the component is needed
+you will see downloaded something extra through the `Network` tools.
+
+The same async component, can be used for `routes`. Which is actually the place
+with the **most code splitting potential**
+
+Notice how we should be able to identify what places could be asynchronously
+loaded, and then turn them into async components:
+
+```
+import { createWebHistory } from "vue-router";
+import { defineAsyncComponent } from "vue";
+
+import CoachesList from "./pages/coaches/CoachesList.vue";
+// import CoachDetails from "./pages/coaches/CoachDetails.vue";
+// import CoachRegistration from "./pages/coaches/CoachRegistration.vue";
+// import ContactCoach from "./pages/requests/ContactCoach.vue";
+// import RequestsReceived from "./pages/requests/RequestsReceived.vue";
+import NotFound from "./pages/NotFound.vue";
+// import UserAuth from "./pages/auth/UserAuth.vue";
+import store from './store/index.js'
+
+const CoachDetails = defineAsyncComponent(() => import('./pages/coaches/CoachDetails.vue'));
+const CoachRegistration = defineAsyncComponent(() => import('./pages/coaches/CoachRegistration.vue'));
+const ContactCoach = defineAsyncComponent(() => import('./pages/requests/ContactCoach.vue'));
+const RequestsReceived = defineAsyncComponent(() => import('./pages/requests/RequestsReceived.vue'));
+const UserAuth = defineAsyncComponent(() => import('./pages/auth/UserAuth.vue'));
+
+const { createRouter } = require("vue-router");
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        { path: '/', redirect: '/coaches' },
+        { path: '/coaches', component: CoachesList, strict: true },
+        {
+            path: '/coaches/:id', component: CoachDetails, props: true, children: [
+                { path: 'contact', component: ContactCoach }
+            ]
+        },
+        { path: '/register', component: CoachRegistration, meta: { requiresAuth: true } },
+        { path: '/requests', component: RequestsReceived, meta: { requiresAuth: true } },
+        { path: '/auth', component: UserAuth, meta: { requiresUnauth: true } },
+        { path: '/:notFound(.*)', component: NotFound },
+    ],
+});
+```
+After this, and a reload of the page, you should be able to see **tons of chunks**.
+Getting downloaded based on your navigation and interactions with the site that
+then trigger requests for specific components.
+
+The files are only downloaded as we need them. This is very useful, because we
+can download a slimmer bundle, and then extra code as we need it.
+
+=== Note: Async Components & Routing
+
+It turns out, that it's NOT recommended to use async components for routing.
+(You may use them to conditionally load and fetch component code when working
+with v-if etc. though)
+
+Even still, you should simply turn the async function into an arrow function and
+lazily loading routes would still work the same:
+
+```
+import { createWebHistory } from "vue-router";
+
+import CoachesList from "./pages/coaches/CoachesList.vue";
+// import CoachDetails from "./pages/coaches/CoachDetails.vue";
+// import CoachRegistration from "./pages/coaches/CoachRegistration.vue";
+// import ContactCoach from "./pages/requests/ContactCoach.vue";
+// import RequestsReceived from "./pages/requests/RequestsReceived.vue";
+import NotFound from "./pages/NotFound.vue";
+// import UserAuth from "./pages/auth/UserAuth.vue";
+import store from './store/index.js'
+
+const CoachDetails = () => import('./pages/coaches/CoachDetails.vue');
+const CoachRegistration = () => import('./pages/coaches/CoachRegistration.vue');
+const ContactCoach = () => import('./pages/requests/ContactCoach.vue');
+const RequestsReceived = () => import('./pages/requests/RequestsReceived.vue');
+const UserAuth = () => import('./pages/auth/UserAuth.vue');
+
+const { createRouter } = require("vue-router");
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        { path: '/', redirect: '/coaches' },
+        { path: '/coaches', component: CoachesList, strict: true },
+        {
+            path: '/coaches/:id', component: CoachDetails, props: true, children: [
+                { path: 'contact', component: ContactCoach }
+            ]
+        },
+        { path: '/register', component: CoachRegistration, meta: { requiresAuth: true } },
+        { path: '/requests', component: RequestsReceived, meta: { requiresAuth: true } },
+        { path: '/auth', component: UserAuth, meta: { requiresUnauth: true } },
+        { path: '/:notFound(.*)', component: NotFound },
+    ],
+});
+```
