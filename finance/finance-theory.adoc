@@ -7432,7 +7432,7 @@ directly to the cash flows.
 
 (i)
 
-Year - Cash flow - Discount factor - Present valuew
+Year - Cash flow - Discount factor - Present value
 1 - $50 - 0.9524 - $47.62
 2 - $1050 - 0.9002 - 1000.02
 
@@ -7441,7 +7441,7 @@ PV = $1047.64
 (ii)
 
 
-Year - Cash flow - Discount factor - Present valuew
+Year - Cash flow - Discount factor - Present value
 1 - $50 - 0.9524 - $47.62
 2 - $50 - 0.9002 - $45.01
 3 - $50 - 0.8468 - $42.34
@@ -7453,7 +7453,7 @@ PV = $959.29
 (iii)
 
 
-Year - Cash flow - Discount factor - Present valuew
+Year - Cash flow - Discount factor - Present value
 1 - $100 - 0.9524 - $95.24
 2 - $100 - 0.9002 - $90.02
 3 - $100 - 0.8468 - $84.68
@@ -7461,3 +7461,100 @@ Year - Cash flow - Discount factor - Present valuew
 5 - $1100 - 0.7472 - $821.92
 
 PV = $821.92
+
+25. Look again at the bonds in part (b) of Problem 24.
+
+a. Explain intuitively why the yield to maturity on the 10% bond is less than
+that on the 5% bond.
+b. What should be the yield to maturity on a five-year zero-coupon bond?
+c. Show that the correct yield to maturity on a five-year annuity is 5.75%
+d. Explain intuitively why the yield on the five-year bonds described in part (b)
+of Problem 24 must lie between the yield on a five-year zero-coupon bond and a
+five-year annuity
+
+a. That is because the 10% bond receives the bulk of its value earlier than the
+5% bonds. Hence at earlier stages the YTM is lower.
+b. I don't know
+c. I don't know
+d. Because we literally have two extremes here, a five-year zero-coupon only gets
+his value from the maturity period, whilst the annuity gets it periodically, pushing
+the yield more towards the earlier stages.
+
+Corrections
+
+a. Remember that the spot curve is upward-sloping
+
+This means that earlier cash flows are discounted at lower spot rates.
+
+The 10% bond pays larger coupons earlier, so a greater portion of its value comes
+from cash flows discounted at those lower spot rates.
+
+Also, calculating YTM is a pain in the a$$. Have to resolve some equation with
+different quotients and so on. But getting over that:
+
+5%, five-year => Price = $959.34, YTM = 5.964%
+10%, five-year => Price = $1,171.43, YTM = 5.937%
+
+The 10% bond has a _slightly_ lower YTM.
+
+YTM is the single rate that reproduces the value of all those differently discounted
+cash flows (that were discounted based on spot rates)
+
+b. This is actually easy. Since the only payment is done at the end. the YTM
+must equal the five-year spot rate.
+
+YTM = r5 = 6%
+
+There are no intermediate coupons to complicate the calculation.
+
+c. **IMPORTANT:** An annuity is a financial instrument that pays the same amount
+every year for five years, with no principal repayment at the end.
+
+We can assume a 1$ annuity for simplicity.
+
+With the discount factors already calculated, it's easy to get the PVs of all
+the cash flows.
+
+$0.952381 + $0.900158 + $0.846789 + $0.795090 + $0.747258 = $4.241676
+
+That's the PV = $4.241676
+
+And now to get the YTM that reproduces this PV, we can use the ordinary annuity
+formula:
+
+4.241676 = 1 [(1 - (1 + y)^-5) / y]
+y = 5.7456% = 5.75%
+
+That's the YTM of the five-year annuity (with this spot curve)
+
+d. Right but can be refined.
+
+Because the spot curve is upward-sloping:
+
+- The zero-coupon bond concentrates all its cash flows at year 5, where the spot
+rate is highest 6%
+- The annuity receives payments earlier, when the spot rates are lower
+
+By simply looking at the numbers we can see the order:
+
+Five-year annuity - 5.75%
+10% coupon bond - 5.937%
+5% coupon bond - 5.964%
+Fire-year zero-coupon - 6.00%
+
+Bond coupon bonds have cash-flow structures between these two extremes.
+
+The higher the coupon, the more weight is shifted towards earlier cash flows,
+and the closer the YTM moves towards the annuity's YTM
+
+[NOTE]
+====
+The relationship between coupons rates and YTM depends on the shape of the spot
+curve.
+
+- Upward-sloping curve: higher coupon -> lower YTM
+- Downward-sloping curve: higher coupon -> higher YTM
+====
+
+YTM is a summary of a bond's entire cash-flow structgure, rather than an independent
+interest rate.
