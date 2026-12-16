@@ -13399,3 +13399,107 @@ const router = createRouter({
     ],
 });
 ```
+
+=== Building the Project For Production
+
+We need to package our project and put it into a static host.
+
+**There are two types of projects:**
+
+- Custom HTML + CSS + JS Files => Vanilla. Which actually can just be packaged
+and uploaded as is
+- More Complex Project (e.g., created with CLI) => Optimize your code, and then
+Build your project (which automatically optimizes code)
+
+- **Why do we have to build?**
+
+Because the Vue code we wrote, is not browser understandable. That has to be
+transformed. Once we have a built and optimized code, you will get a couple of
+files that can be uploaded to a server. _This type of project will be our focus_
+
+To build your project (CLI generated project). You will get scripts.
+
+We were always using the `server` script. But we will now use the `build` script.
+For that, with a terminal session, navigating to the project, we should run
+`pnpm run build`.
+
+Once the process is finished, you will be able to find the `dist` folder.
+
+Which will have all the code chunks (highly optimized javascript), and css rules,
+all minified and optimized as well.
+
+The content of the `dist` folder has to be put in a static posting server.
+
+=== Deploying a Vue App
+
+Let's deploy the `dist` folder content. There are many options to host:
+
+- AWS S3
+- Netlify
+- Firebase
+
+For that, on the Firebase project we can choose the `Hosting` option.
+
+Careful on how you login and try to use the tools. With `pnpm` sometimes it will
+be wise to **rewrite** any previous mappings. Also update, and source again your
+`rc` file.
+
+In case a `firebase init` fails to list, better to relogin:
+
+```
+firebase login --reauth
+```
+
+After this, select your Firebase project, and choose on the wizard `dist` as the
+starting folder, and accept (`Y`) to rewrite everything to `index.html`. Because
+we want for any sort of navigation attempt to be routed to the `index.html` page
+so that the Vue app then takes over.
+
+This is really important, **the Vue router doesn't run on the server**. Web servers,
+real web servers, do not ignore route navigation, so we have to configure the
+project as a `Single-Page App`. That way all requests on the server will be ignored,
+and `index.html` is always served. That way, our Vue router will take over and
+run through the whole User Journey.
+
+[NOTE]
+====
+Do not edit files that are under `dist`. Any edition you have to make, will have
+to be made in the source files. And then built again.
+====
+
+We will do indeed make an edition, the title will be changed from the placeholder
+to something custom.
+
+```
+<title>Find a Coach</title>
+<meta name="description" content="Find a coach and grow as a developer!">
+```
+
+After this edition `pnpm run build`, and a `firebase deploy`. We should get a URL
+for the app. If we access to it, we should be seeing our app running really nice.
+
+== The Composition API - Replacing the Options API
+
+=== Module Introduction
+
+We will explore the biggest addition from Vue 3.
+
+The composition API gives us a different way to build components. To write component
+code.
+
+_It's not totally different_. Template, styling, props, a lot of things stay the
+same.
+
+_But the Javascript code you write will change_
+
+**The composition API is 100% optional**
+
+You can mix it up, or fully migrate to the composition API.
+
+- What & Why?
+- Understanding the Composition API
+- Moving from Options API to Composition API
+
+=== Which Problem Does The Composition API Solve?
+
+
