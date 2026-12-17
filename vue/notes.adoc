@@ -13502,4 +13502,171 @@ You can mix it up, or fully migrate to the composition API.
 
 === Which Problem Does The Composition API Solve?
 
+Thus far, we used the `Options API` for building Vue apps / components.
 
+```
+{
+  data() {
+    return { name: 'Max' };
+  },
+  methods: { ...  }
+}
+```
+So the configuration object. This whole thing, is a requirement if anything to
+understand the composition API. It's not "worse" or "old-fashioned". It still
+is perfectly fine.
+
+The Composition API was introduced because of two limitations that bigger apps
+run into with the options API (MIGHT run into, it's not a guarantee):
+
+- Code that belongs together logically, is split up across multiple options (data,
+methods, computed properties, properties)
+
+_Features that belong together, are scattered:_ One component can become annoying
+to manage, because a feature such as searching is highly coupled, because of
+different side effects of searching, and so on.
+
+- Re-using logic across components can be tricky or cumbersome
+
+For example, a search type of feature, a structure starts to become repeated code
+across components. Maybe, for some people this is annoying and could be more elegant.
+And for that, the Composition API comes in to ease these pains.
+
+We can bundle our logic into a `setup` property.
+
+```
+{
+  setup() {
+    const name = ref('Max');
+    function doSmth() { ... }
+    return { name, doSmth };
+  }
+}
+```
+After we put all of these options here, we will still leverage them in our components.
+
+So `data()`, `methods`, `computed`, `watch`. All of these options get bundled together
+into the `setup()` option.
+
+=== Replacing "data" with "refs"
+
+Just as a preface, everything else will work the same, however, lifecycle methods
+might seem a bit of a change in syntax and mechanics (but nothing too crazy)
+
+There's a project attached to the course, download, pnpm install, approve-builds,
+you know the drill.
+
+```
+export default {
+  data() {
+    return {
+      userName: 'Maximilian',
+    };
+  },
+};
+```
+On `App.vue` we would comment this `data` and now leverage `setup()`
+
+[source, vue]
+----
+<template>
+  <section class="container">
+    <h2>{{ userName }}</h2>
+  </section>
+</template>
+
+<script>
+import { ref } from 'vue' <.>
+
+export default {
+  // data() {
+  //   return {
+  //     userName: 'Maximilian',
+  //   };
+  // },
+  setup() { <.>
+    const uName = ref('Maximilian'); <.>
+
+    return { userName: uName } <.>
+  }
+};
+</script>
+----
+<.> We will import the `ref` function that might sound familiar but in this context
+is a bit different.
+<.> And then a one for all property will become `setup`
+<.> Inside of the setup, we would then declare the properties we want to expose to
+the template, we will save it under a variable and use ref to assign a **reactive**
+value
+<.> Lastly, to expose whatever we want to the template, we have to return an object
+with the respective properties.
+
+_NOTE:_ `setup` runs once, and it initialized really early into the component
+mounting.
+
+Now, we wouldn't need to use `ref` unless we want the reactive feature it has:
+
+```
+import { ref } from 'vue'
+
+export default {
+  // data() {
+  //   return {
+  //     userName: 'Maximilian',
+  //   };
+  // },
+  setup() {
+    const uName = ref('Maximilian');
+
+    setTimeout(function () {
+      uName.value = 'Max';
+    }, 2000);
+
+    return { userName: uName }
+  }
+};
+```
+By using the ref object's value property, we can setup some mutation that happens
+asynchronously, and we can see the template later refreshed normally. And yes
+the template doesn't have to go all the way to `.value`, Vue will automatically
+drill into the value of the reference.
+
+=== Replacing the setup() Method
+
+So, apparently setup got another addition to its options, and that is the usage
+of `<script setup>`.
+
+Basically, instead of adding the `setup` option, you can just write the whole
+thing that will be under that very same method under a script tag:
+
+```
+<script>
+import { ref } from 'vue';
+ 
+export default {
+  setup() {
+    const uName = ref('Maximilian');
+ 
+    setTimeout(function() {
+      uName.value = 'Max';
+    }, 2000);
+ 
+    return { uName };
+  }
+}
+</script>
+```
+
+Can turn into:
+
+```
+<script setup>
+import { ref } from 'vue';
+ 
+const uName = ref('Maximilian');
+ 
+setTimeout(function() {
+  uName.value = 'Max';
+}, 2000);
+</script>
+```
