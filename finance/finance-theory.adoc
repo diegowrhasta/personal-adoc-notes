@@ -7654,3 +7654,89 @@ one cash flow at maturity. This makes it possible to isolate the interest rate
 for that particular maturity**
 
 So, I guess, calculating spot rates is easy if you find the bond prices.
+
+27. **Term structure theories** The one-year spot interest rate is r1 = 5% and the
+two-year rate is r2 = 6%. If the expectations theory is correct, what is the
+expected one-year interest rate in one year's time?
+
+I have no idea what this means.
+
+Going back to `spot rate`. A _spot rate_ is simply the interest rate you get today
+for lending money over a specific period.
+
+Imagine you have $1,000 to invest.
+
+You have two options:
+
+Option A: Invest for one year
+
+$1,000 Today => $1,050 In one year
+
+Option B: Invest for two years
+
+$1,000 Today => $1,123.60 In two years
+
+_Notice how the two-year interest rate is higher than the one-year rate_
+
+**What is expectations theory?**
+
+```
+The interest rate on a long-term investment reflects the interest rates that
+investors expect to receive over shorter periods in the future.
+```
+
+In simpler terms:
+
+Imagine you have two choices:
+
+. Invest your money for two years at 6% annually.
+. Invest for one year at 5%, then invest again for another year at some unknown
+future interest rate
+
+According to expectations theory, investors should be indifferent between these
+two strategies.
+
+Why? Because otherwise, they would prefer one strategy over the other, creating
+an oppportunity for interest rates to adjust.
+
+_We can use this relationship to calculate the interest rate investors expect
+one year from now_
+
+Strategy A: Invest for two years
+
+(1 + 0.06)^2
+
+Strategy B: Invest for one year, then reinvest
+
+(1 + 0.05)(1 + f2)
+
+According to the expectations theory, they should be equal:
+
+(1.06)^2 = (1.05)(1 + f2)
+
+We now solve for f2
+
+1 + f2 = 1.06^2 / 1.05
+1 + f2 = 1.1236 / 1.05
+1 + f2 = 1.070095
+f2  = 0.070095
+
+And so, the expected interest year for year 2 would be: 7.01%
+
+f2 = Expected one-year rate, starting one year from now
+
+The general formula is:
+
+(1 + r2)^2 = (1 + r1)(1 + f2)
+
+f2 = (1 + r2)^2 / (1 + r1) - 1
+
+**The intuition:** Since the two-year rate (6%) is higher than today's one-year
+rate (5%), the market-implied expected rate for the second year must be higher
+still (7.01%)
+
+[IMPORTANT]
+====
+This is what expectations theory _implies_, not a guarantee that interest rates
+will actually be 7.01% next year.
+====
