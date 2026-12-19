@@ -7740,3 +7740,50 @@ still (7.01%)
 This is what expectations theory _implies_, not a guarantee that interest rates
 will actually be 7.01% next year.
 ====
+
+28. **Term structure theories** Look again at the spot interest rates shown in
+problem 24. What can you deduce about the one-year spot interest rate in
+three years if:
+
+a. The expectations of theory of term structure is right?
+b. Investing in long-term bonds carries additional risks?
+
+These are the spot interest rates:
+
+`r1 = 5.00%, r2 = 5.40%, r3 = 5.70%, r4 = 5.90%, r5 = 6.00%`
+
+a. Investing in short term bonds should be the same as investing in long term bonds.
+Even though spot rates might look different.
+b. Then you would go with the safer option (short-term bonds)
+
+Equation would come out of this concept: Investing for four years at today's four-
+year spot rate (5.90%), should be the same as investing for three years at today's
+three-year spot rate (5.70%), then reinvesting for one additional year at _some
+unknown future rate_
+
+(1 + r4)^4 = (1 + r3)^3(1 + f4)
+1.059^4 = 1.0570^3 * (1 + f4)
+
+f4 = 1.059^4 / 1.057^3 - 1
+f4 = 6.50%
+
+This is the expected one-year spot rate in three years. But yes, due to the fact
+of this theory we can derive a mathematical equation and get this nebulous spot
+rate at that period
+
+b. This question introduces the **liquidity preference theory**
+
+- Long-term bonds carry additional risks, such as interest-rate risk
+- Investors want additional compensation for accepting those risks
+- Therefore, long-term interest rates contain a premium above the rates expected
+for future short-term investments
+
+This means 6.50% calculated in part A is no longer necessarily the expected future
+rate. It would be **lower than 6.50%**, because of the higher long-term interest
+rate that is explained by the additional risk premium.
+
+_Which in plain old english means:_ If you were to buy something to lock down for
+4 years, and the short term expectations are at 6.00%. The long-term would expect
+something higher, so 6.50%. Hence, if long-term bonds carry additional risk,
+then the re-investment option (short-term rate) would have to be lower, otherwise
+there would be no harmony, and even arbitrage might get thrown into the mix.
