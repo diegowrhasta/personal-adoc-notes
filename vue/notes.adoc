@@ -13670,3 +13670,197 @@ setTimeout(function() {
 }, 2000);
 </script>
 ```
+=== Building "reactive" Objects
+
+We now know how to use `ref` to create reactive objects.
+
+```
+setup() {
+  // const uName = ref('Maximilian');
+  // const uAge = ref(31);
+  const user = ref({ name: 'Maximilian', age: 31 });
+
+  setTimeout(function () {
+    // uName.value = 'Max';
+    // uAge.value = 50;
+    user.value.name = 'Max';
+    user.value.age = 50;
+  }, 2000);
+
+  return { userName: user.value.name, age: user.value.age }
+}
+```
+
+What if we used an object that holds objects inside of it, instead of dangling
+properties?
+
+_Reactivity will take a hit_.
+
+The ref doesn't understand the the properties inside of the object are also reactive,
+so by exposing the properties like this, we won't get anything changing after
+two seconds.
+
+```
+setup() {
+  // const uName = ref('Maximilian');
+  // const uAge = ref(31);
+  const user = ref({ name: 'Maximilian', age: 31 });
+
+  setTimeout(function () {
+    // uName.value = 'Max';
+    // uAge.value = 50;
+    user.value.name = 'Max';
+    user.value.age = 50;
+  }, 2000);
+
+  return { userName: user.value.name, age: user.value.age, user: user };
+}
+```
+We can expose the whole object though, and by doing this, the template can then
+reference the object and its properties:
+
+```
+<template>
+  <section class="container">
+    <h2>{{ user.name }}</h2>
+    <p>{{ user }}</p>
+    <h2>{{ user.age }}</h2>
+  </section>
+</template>
+```
+And like this, any change in the object itself will be reflected normally. (This
+has to do with objects, the Proxy that gets created for the object itself and
+reactivity).
+
+**However, there's an even better way of dealing with objects**
+
+Instead of using `ref`. You can import the `reactive` function, which is provided
+by vue.
+
+_What a dumb improvement, but okay_
+
+```
+<template>
+  <section class="container">
+    <h2>{{ user.name }}</h2>
+    <p>{{ user }}</p>
+    <h2>{{ user.age }}</h2>
+  </section>
+</template>
+
+<script>
+import { reactive } from 'vue'
+
+export default {
+  // data() {
+  //   return {
+  //     userName: 'Maximilian',
+  //   };
+  // },
+  setup() {
+    // const uName = ref('Maximilian');
+    // const uAge = ref(31);
+    const user = reactive({ name: 'Maximilian', age: 31 });
+
+    setTimeout(function () {
+      // uName.value = 'Max';
+      // uAge.value = 50;
+      user.name = 'Max';
+      user.age = 50;
+    }, 2000);
+
+    return { user: user };
+  }
+};
+</script>
+```
+Basically `reactive` only takes objects as arguments. And when creating an object
+with it, we don't have to use `value`, we can access through the property directly.
+
+And the object becomes _truly reactive_. But any way, there is no wrong or right
+way, you pick the way you wanna do things in the end based on your circumstances.
+
+**Just know these are things, and then leverage them**
+
+=== Reactivity: A Deep Dive
+
+`ref` and `reactive` are pretty similar. But their details vary indeed.
+
+With `reactive` the entire object is reactive, **not its properties**. Hence,
+you would expose the object fully, not its properties behind other template props.
+Otherwise the changes wouldn't be replicated/reactive.
+
+Vue has helpers methods that help us know if something is reactive or not
+
+`import { isRef, isReactive } from vue`
+
+`isRef(uAge.value)`, `isReactive(user.name)`.
+
+Whenever we expose the entire ref or reactive object, changes will be picked up
+on the template. It's good to use the helper methods in case you need to know
+for sure.
+
+**What if you wanted to turn properties in a reactive object into refs?**
+
+`import { toRefs } from 'vue'`
+
+```
+const userRefs = toRefs(user);
+
+return { user: user, userName: userRefs.name, age: userRefs.age };
+```
+
+With this, not just the object is reactive, the nested properties become wrapped
+by refs. That way we can pass the properties directly to the template. **When
+you pass a reactive object or a ref to the template, the changes to the value
+will be picked-up**. _You won't need this all the time, but it's good to fully
+understand what's happening behind the scenes_.
+
+_The code with these different things will be rolled-back, since it's not important
+for further content of the course_
+
+=== Replacing "methods" with Regular Functions
+
+`ref` => Single values. `reactive` for objects.
+
+We learned that
+
+- data() => Can be replaced with `ref` and `reactive`
+- methods => ??
+
+_Good practice:_ Do not put too much logic into the template.
+
+And so, to expose a method though `setup` you would just return a function as
+a property
+
+```
+setup() {
+    // const uName = ref('Maximilian');
+    // const uAge = ref(31);
+    const user = reactive({ name: 'Maximilian', age: 31 });
+
+    // setTimeout(function () {
+    //   // uName.value = 'Max';
+    //   // uAge.value = 50;
+    //   user.name = 'Max';
+    //   user.age = 50;
+    // }, 2000);
+
+    function setNewData() {
+      user.age = 32;
+    }
+
+    return { user: user, setNewData };
+  },
+```
+In here, we are storing a pointer to the function in the `setup` function. You
+can use all the things that are in template and are available to that context.
+
+And any `@click` bound to `setNewData` will trigger it.
+
+_This is really simple, but these is how Vue would expose callbacks to template
+elements_
+
+You can expose and return as many functions as you might want.
+
+
