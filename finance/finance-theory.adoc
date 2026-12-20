@@ -7787,3 +7787,55 @@ _Which in plain old english means:_ If you were to buy something to lock down fo
 something higher, so 6.50%. Hence, if long-term bonds carry additional risk,
 then the re-investment option (short-term rate) would have to be lower, otherwise
 there would be no harmony, and even arbitrage might get thrown into the mix.
+
+29. **Real interest rates** The two-year interest rate is 10% and the expected
+annual inflation rate is 5%.
+
+a. What is the expected real interest rate?
+b. If the expected rate of inflation suddenly rises to 7%, what does Fisher's
+theory say about how the real interest will change? What about the nominal rate?
+
+Fisher Equation:
+
+r = i - pi^e
+
+r = expected real interest rate
+i = nominal interest rate
+pi^e = expected inflation rate
+
+Given:
+
+- Nominal interest rate = 10%
+- Expected inflation = 5%
+
+r = 10% - 5% = 5%
+
+b. Inflation suddenly rises to 7%
+
+According to **Fisher's theory**, when expected inflation increases, the nominal interest
+rate adjusts by the same amount, leaving the real interest rate unchanged (assuming
+the adjustment occurs)
+
+Initially:
+
+r = 10% - 5% = 5%
+
+After inflation rises to 7%:
+
+- Expected inflation increases by 2 percentage points
+- Nominal interest rate increases by 2 percentage points, from 10% to 12%
+- Real interest rate remains at 5%
+
+r = 12% - 7% = 5%
+
+**However, it's not as if the interest you get on a savings account or something
+immediately will change with new expected inflation**
+
+So, sometimes, say, you sign a savings account with 10% interest and the expected
+real interest based on the current inflation renders it at 5%, and then one
+month later, the inflation expectations rise to 7%. Your bank will still keep
+that 10% promise, however, your real rate would be only of 3%, your money would
+be eroding faster, **until the bank decides to adjust**, and that's what Fisher's
+theory says. It _should adjust_ so that they balance out.
+
+
