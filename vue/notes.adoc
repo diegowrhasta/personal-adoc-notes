@@ -13863,4 +13863,183 @@ elements_
 
 You can expose and return as many functions as you might want.
 
+=== Assignment 7: Time to Practice: Data & Functions
+
+```
+<template>
+  <h2>My Course Goal</h2>
+  <!-- Task 1: Output your main course goal with help of the composition API -->
+  <!-- Don't hardcode it into the template, instead hardcode it into the JS code -->
+  <h3 v-if="showGoal">{{ goal }}</h3>
+  <!-- Task 2: Toggle (show/ hide) the goal with help of the button  -->
+  <button @click="toggleGoal">Toggle Goal</button>
+  <!-- Task 3: Manage data in three ways -->
+  <!-- => Separate refs -->
+  <!-- => Ref Object -->
+  <!-- => Reactive Object -->
+  <!-- Task 4: Also solve the assignment with the Options API -->
+</template>
+
+<script>
+import { ref, reactive } from 'vue';
+
+export default {
+  // setup() {
+  //   // const courseGoal = ref('Learn Vue Basics');
+  //   // let showGoal = ref(true);
+
+  //   const state = ref({ goal: 'Learn Vue Basics', showGoal: true });
+
+  //   function toggleGoal() {
+  //     state.value.showGoal = !state.value.showGoal;
+  //   }
+
+  //   // return { goal: courseGoal, showGoal: showGoal, toggleGoal }
+  //   return { state, toggleGoal }
+  // },
+  data() {
+    return {
+      showGoal: true,
+      goal: 'Learn Vue Basics',
+    }
+  },
+  methods: {
+    toggleGoal() {
+      this.showGoal = !this.showGoal;
+    }
+  }
+}
+</script>
+```
+Again, it's all about flavor and personal preference. Whether you are lazy or
+you want to use the features to the full extent. **Stay consistent**
+
+So yeah, composition centralizes everything in `setup()`.
+
+Remember:
+
+- You don't need a `ref` nor reactive things to use data from `setup`. However
+`ref` is needed for data that has to be reactive, i.e., data that mutates after
+interactions and so on.
+- And remember that functions can be declared **inside** of `setup()`, exported
+and then the very same variables that are declared in the method's context, can
+be referenced and used however you see fit.
+- Not everything has to be under `ref`, it should technically, only be used when
+you know the property will mutate.
+- For objects you can simply wrap a JS object with `ref`. And export the full object
+by returning it in the setup return object. The template will then have to drill-down
+into the object's properties
+- With `reactive` you remove the `.value` layer and use the object as if it was
+a simple object, yet reactivity will already be baked in. **But you should still
+return the whole object, never try to return the object scattered throughout other
+properties**
+- In this instance, the `Options API` is actually more concise and elegant. Which
+I find quite funny.
+
+=== Replacing "Computed Properties" with the "computed" Function
+
+What about Computed Properties? How do we replace those?
+
+```
+<template>
+  <section class="container">
+    <h2>{{ name }}</h2>
+    <!-- <p>{{ `${firstName} ${lastName}` }}</p> -->
+    <h2>{{ age }}</h2>
+    <button @click="setNewData">Change Age</button>
+    <div>
+      <input type="text" placeholder="First Name" @input="setFirstName" />
+      <input type="text" placeholder="Last Name" @input="setLastName" />
+    </div>
+  </section>
+</template>
+
+<script>
+import { ref, computed } from 'vue'
+
+export default {
+  // data() {
+  //   return {
+  //     userName: 'Maximilian',
+  //   };
+  // },
+  setup() {
+    // const uName = ref('Maximilian');
+    const firstName = ref('');
+    const lastName = ref('');
+    let uAge = ref(31);
+    const name = computed(() => {
+      return `${firstName.value} ${lastName.value}`;
+    });
+    // const user = reactive({ name: 'Maximilian', age: 31 });
+
+    // setTimeout(function () {
+    //   // uName.value = 'Max';
+    //   // uAge.value = 50;
+    //   user.name = 'Max';
+    //   user.age = 50;
+    // }, 2000);
+
+    function setNewData() {
+      uAge = 32;
+    }
+
+    function setFirstName(event) {
+      firstName.value = event.target.value;
+    }
+
+    function setLastName(event) {
+      lastName.value = event.target.value;
+    }
+
+    return { name, age: uAge, setNewData, setFirstName, setLastName };
+  },
+  // methods: {
+  //   setNewAge() {
+  //     this.age = 32;
+  //   }
+  // }
+};
+</script>
+```
+And so, be basically have to use `computed` which is a utility function from
+`vue` to which we can pass a function, and in that function we can access any
+other variables from the `setup` context. This is really magical, because it will
+make sure of keeping track changes on the underlying properties (variables) and
+then choosing when changing the value of the computed property.
+
+_Note:_ A computed property under the hood is a simple `ref`. **Never forget the
+also export by returning the computed refs**. These refs however are `read-only`.
+
+Notice also how we are two way binding by using a listener to the input element,
+and how we are saving each keystroke through a method. So as we type, we will
+see reflected the name through the computed property.
+
+=== Two-Way-Binding and the Composition API
+
+Event listening works the same as before. You can point at a method and execute it
+or not, (in case you need to pass arguments you will have to execute it)
+
+Now, instead of listening to the input event and updating, we can use `v-model`
+
+```
+<div>
+  <input type="text" placeholder="First Name" v-model="firstName" />
+  <input type="text" placeholder="Last Name" v-model="lastName" />
+</div>
+```
+
+**Don't forget to return the properties though, that exposes to the template whatever
+we want to use:**
+
+```
+return { name, age: uAge, setNewData, setFirstName, setLastName, firstName, lastName };
+```
+
+We can even delete the `setFirstName` and `setLastName` references, because we
+are no longer in need of these input listener callbacks.
+
+And just like this, two-way binding works **just like before**
+
+=== Working with Watchers
 
