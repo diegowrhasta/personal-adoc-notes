@@ -7909,4 +7909,54 @@ prices can make realized returns different.
 _Takeaway:_ A regular bond has a nominal interest rate, whereas a TIPS bond has
 an inflation-adjusted principal and a real interest rate.
 
+31. **Bond ratings** A bond's credit rating provides a guide to its price. In the
+fall of 2017 Aaa bonds yielded 3.6% and Baa bonds yielded 4.3%. If some bad news
+causes a 10% five-year bond to be unexpectedly downrated from Aaa to Baa, what
+would be the effect on the bond price? (Assume annual coupons)
 
+The bond price will **decrease** because its credit rating has deteriorated.
+Investors now perceive it as riskier and demand a higher yield.
+
+Assumptions:
+
+- Coupon rate: 10%
+- Annual coupon payment: $10
+- Remaining maturity: 5 years
+- Original yield (Aaa): 3.6%
+- New required yield (Baa): 4.3%
+
+So, we have to look at the mechanics: _the coupon payment stays at $10_, but
+the market's required yield increases.
+
+We need to calculate the original bond price first:
+
+P = 10 [1 - 1.036^-5 / 0.036] + 100 / 1.036^5
+P = $128.61
+
+And now, we apply the higher yield to the same formula:
+
+P = 10 [1 - 1.043^-5 / 0.043 + 100 / 1.043^5]
+P = $125.35
+
+And by calculating the price difference:
+
+P = 125.35 - 128.61
+P = -$3.26
+
+And even extrapolating to percentages:
+
+-3.26 / 128.61 x 100 = -2.53%
+
+Which proves:
+
+- Credit rating decreases -> Perceived default risk increases
+- Perceived risk increases -> Investors demand higher yields
+- Required yield increases -> Existing bond prices decrease
+
+**Why?** Because the bond's coupon payments haven't changed. Investors will only
+buy it at a lower price to compensate for the additional risk.
+
+_This is the inverse relationship between bond prices and bond yields_
+
+Which, is "intuitive" enough, but also mathematically seems to follow the same
+thought.
