@@ -14043,3 +14043,157 @@ And just like this, two-way binding works **just like before**
 
 === Working with Watchers
 
+Watch can be useful for running code to send behind the scenes HTTP requests when
+data changes or something like that.
+
+Again, `watch` will have to be paired to a state property name.
+
+Basically you'd import a `watch` function, and then you would run this:
+
+```
+watch(uAge, (newValue, oldValue) => {
+  console.log(`Old age: ${oldValue}`);
+  console.log(`New age: ${newValue}`);
+});
+```
+Basically, you would declare the dependency (or the watched value) and then
+code the callback when the value of that dependency changes. 
+
+You can declare multiple dependencies even:
+```
+watch([uAge, uName], function(newValues, oldValues) {
+  console.log('Old age: ' + oldValues[0]);
+  console.log('New age: ' + newValues[0]);
+  console.log('Old age: ' + oldValues[1]);
+  console.log('New age: ' + oldValues[1]);
+});
+```
+Notice how we can have an array of dependencies, and then the parameters of the
+callback will be accesible as arrays as well, each position corresponding to
+the respective watched variable.
+
+[NOTE]
+====
+Yes, it **IS** normal that you have lots of things declared under `setup` and
+you expose them.
+====
+
+=== Assignment 8: Time to Practice: Composition API Core Building Blocks
+
+The task is basically to download an assignment project, and then translate
+the whole options API into composition API.
+
+[source, vue]
+----
+<template>
+  <header>
+    <h1>Expense Tracker</h1>
+  </header>
+  <section>
+    <div>Available Funds: {{ data.availableFunds }}</div>
+    <div>Total Expenses: {{ data.currentExpenses }}</div>
+    <hr />
+    <div>Funds left: {{ remainingFunds }}</div>
+  </section>
+  <section>
+    <form @submit.prevent="addExpense">
+      <div>
+        <label for="amount">Amount</label>
+        <input id="amount" type="number" v-model="data.enteredExpense" />
+      </div>
+      <button>Add Expense</button>
+    </form>
+  </section>
+</template>
+
+<script>
+import { reactive, computed, watch } from 'vue';
+
+export default {
+  setup() {
+    const data = reactive({ <.>
+      availableFunds: 100,
+      currentExpenses: 0,
+      enteredExpense: 0,
+    });
+
+    const remainingFunds = computed(() => {
+      return data.availableFunds - data.currentExpenses;
+    });
+
+    watch(remainingFunds, (newValue) => { <.>
+      if (newValue < 0) {
+        alert('You are broke!');
+      }
+    });
+
+    function addExpense() {
+      data.currentExpenses += data.enteredExpense;
+    }
+
+    return { data, addExpense, remainingFunds } <.>
+  },
+  // data() {
+  //   return {
+  //     availableFunds: 100,
+  //     currentExpenses: 0,
+  //     enteredExpense: 0,
+  //   };
+  // },
+  // computed: {
+  //   remainingFunds() {
+  //     return this.availableFunds - this.currentExpenses;
+  //   },
+  // },
+  // methods: {
+  //   addExpense() {
+  //     this.currentExpenses += this.enteredExpense;
+  //   },
+  // },
+  // watch: {
+  //   remainingFunds(val) {
+  //     if (val < 0) {
+  //       alert('You are broke!');
+  //     }
+  //   },
+  // },
+};
+</script>
+----
+<.> I think a good convention to have is literally have all the state properties
+under an object with the `data` name
+<.> When you are watching only a new value, you can omit the second parameter,
+no issues here it will work still
+<.> And yeah, by the end you will be "exposing" the data object, methods and perhaps
+computed variables. Besides that, `watch` will just be declared inside `setup`
+and things will wire in the background.
+
+_Course solution_
+
+Instead of `reactive` it used `ref()`. I think all of these are still the correct
+choice.
+
+An interesting point was brought up though, if you really look at the code, you
+will easily notice that `availableFunds` will actually always be `100`. So that
+can "not" be reactive actually. Because we are simply stacking up to an expenses
+sum variable all the expenses that are inputted. And then against that static
+`100` we keep on calculating. So, _always make sure that you are not setting things
+as reactive when they aren't really_
+
+=== A First Summary
+
+We have covered the core features of the Composition API. But what's really important
+is to realize that the template code doesn't change, interpolation, v-bind, we
+still listen to events in the exact same way as we did before.
+
+It's just the logic in `setup` that is new, and that replaces `data`, `methods`,
+`computed`, `watch`.
+
+However, there are some problems and issues that you should be aware of in order
+to know how to deal with these. To see these special cases in action, you would
+have to put the composition API against a big project.
+
+Let's dig a bit deeper into other features first, to then tackle an actual
+project.
+
+=== How to Use Template Refs
