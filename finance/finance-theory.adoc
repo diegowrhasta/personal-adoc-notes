@@ -7838,4 +7838,75 @@ that 10% promise, however, your real rate would be only of 3%, your money would
 be eroding faster, **until the bank decides to adjust**, and that's what Fisher's
 theory says. It _should adjust_ so that they balance out.
 
+30. **Nominal and real returns** Suppose that you buy a two year 8% bond at its
+face value.
+
+a. What will be your _total_ nominal return over the two years if inflation is
+3% in the first year and 5% in the second? What will be your _total_ real return?
+b. Now suppose that the bond is a TIPS. What will be your _total_ two-year real
+and nominal returns?
+
+Face value = $100
+
+TRR = 8% - 3% + 8% - 5%
+TRR = 5 + 3 = 8%?
+
+b. What is a TIPS? How does this change the calculations?
+
+Corrections
+
+We can't just add like that, we have to account for compounding.
+
+Assuming the interest is reinvested at 8%:
+
+100(1.08)^2 = 116.64
+
+Total nominal return = 116.64 - 100 / 100 x 100 = 16.64%
+
+**Inflation also compounds**
+
+(1.03)(1.05) = 1.0815
+
+So cumulative inflation is 8.15%
+
+So the total real return is:
+
+1 + r = 1.1664 / 1.0815
+
+r = 1.1664 / 1.0815 - 1
+r = 7.85%
+
+b. `TIPS` means Treasury Inflation-Protected Securities
+
+These are US government bonds whose principal value is adjusted according to
+inflation (CPI)
+
+The important difference is that TIPS protect your investment's purchasing power
+against inflation.
+
+For a TIPS bond = The principal increases with inflation. The interest payments
+are calculated on the inflation-adjusted principal, the stated interest is a
+**real interest-rate**, rather than a nominal one.
+
+We already have the total real return: (1.08)^2 = 1.1664
+
+Then the total nominal return:
+
+(1.03)(1.05) = 1.0815
+
+1 + r = 1.1664 x 1.0815
+r = 1.26134 - 1
+r = 26.13%
+
+**Regular bond:** You are promised 8% nominal interest. Inflation eats into your
+return.
+**TIPS:** You are promised 8% real interest. Inflation adjustments protect the
+purchasing power of your principal.
+
+_Note:_ In actual bond markets, coupon payments, reinvestment rates, and market
+prices can make realized returns different.
+
+_Takeaway:_ A regular bond has a nominal interest rate, whereas a TIPS bond has
+an inflation-adjusted principal and a real interest rate.
+
 
