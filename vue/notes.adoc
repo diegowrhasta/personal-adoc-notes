@@ -14197,3 +14197,114 @@ Let's dig a bit deeper into other features first, to then tackle an actual
 project.
 
 === How to Use Template Refs
+
+We are now going to leverage the refs for our template elements.
+
+You would use the same syntax at the template level:
+
+```
+<input type="text" placeholder="Last Name" v-model="lastName" ref="lastNameInput" />
+```
+
+And inside the `setup` method you would use the same `ref` function but the name
+would become extremely important to match to the template's ref:
+
+```
+const lastName = ref('');
+const lastNameInput = ref(null);
+
+function setLastName() {
+  lastName.value = lastNameInput.value.value;
+}
+
+return { name, age: uAge, setNewData, firstName, lastNameInput, setLastName };
+```
+
+Notice how we have a function that is interacting with two different refs.
+The first one being a simple value ref, and the second one being a reference
+that will bind to an HTML element. We expose this by returning in the return
+object of `setup`. The `.value.value` syntax is really important. Because we
+are first accessing the `value` of the ref wrapper, and that being an HTML reference,
+we can access its `value` property inside.
+
+With this. We effectively have integrated with template refs through the Composition
+API.
+
+=== Components, Props & The Composition API
+
+[NOTE]
+====
+You can absolutely mix the compositions and options API. _Unless you are working
+with a team and you confuse people. HAVE CLEAR GUIDELINES_
+====
+
+Say we abstract our logic into its own component:
+
+```
+<user-data :firstName="firstName" :lastName="lastName" :age="age"></user-data>
+```
+
+The component code can look something like this:
+
+```
+<template>
+    <h2>{{ userName }}</h2>
+    <h3>{{ age }}</h3>
+</template>
+
+<script>
+import { computed } from 'vue';
+
+export default {
+    props: ['firstName', 'lastName', 'age'],
+    setup(props) {
+        const uName = computed(() => {
+            return `${props.firstName} ${props.lastName}`;
+        })
+
+        return { userName: uName };
+    }
+    // computed: {
+    //     userName() {
+    //         return `${this.firstName} ${this.lastName}`;
+    //     }
+    // }
+    // setup() {
+
+    // }
+}
+</script>
+```
+We can still leverage a `props` property, or within `setup` we can make usage
+of an argument that the method automatically gets called `props`, and from there
+we can reference any prop that was passed down. The `props` object is reactive
+itself, so any change applied to a prop will immediately trigger a `computed`
+recalculation. It will all work _just werk_.
+
+=== Emitting Custom Events
+
+Besides the `props` argument, there's also the `context` argument inside of
+`setup`.
+
+[IMPORTANT]
+====
+Because of the rule of "one parent component" on templates, you might get warnings
+and perhaps wrong behaviors, _specially with fallthroughs that are accessed as
+`attrs` in the context object. So be sure to put your components behind a parent
+element.
+====
+
+The `context` object has the `emit` property, which will enable us to emit
+events.
+
+```
+setup(props, context) {
+    const uName = computed(() => {
+        return `${props.firstName} ${props.lastName}`;
+    })
+
+    // context.emit(); // this.$emit('save-data', 1)
+
+    return { userName: uName };
+}
+```
