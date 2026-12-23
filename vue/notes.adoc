@@ -14308,3 +14308,136 @@ setup(props, context) {
     return { userName: uName };
 }
 ```
+
+=== Working with Provide / Inject
+
+Say, we want to provide an `age` property. Well, as you should already see by
+now, the same pattern is followed, we would import a function from `vue` and
+use it in its specific way:
+
+```
+const firstName = ref('');
+const lastName = ref('');
+const lastNameInput = ref(null);
+let uAge = ref(31);
+
+provide('userAge', uAge);
+```
+This is at the parent level, you don't really have to do much more.
+
+On the children, you would import also a function and retrieve the value
+
+```
+import { computed, inject } from 'vue';
+
+export default {
+    props: ['firstName', 'lastName'],
+    setup(props) {
+        const uName = computed(() => {
+            return `${props.firstName} ${props.lastName}`;
+        })
+
+        const age = inject('userAge');
+        // context.emit(); // this.$emit('save-data', 1)
+
+        return { userName: uName, age };
+    }
+    // computed: {
+    //     userName() {
+    //         return `${this.firstName} ${this.lastName}`;
+    //     }
+    // }
+    // setup() {
+
+    // }
+}
+```
+Notice how we are using the same key that was used at the parent level. And just
+so you know, we get back a `ref`. So in theory we could do at the children level
+something like this: `age.value = ***`. BUT DON'T. _The behavior is totally
+unpredictable_
+
+=== Lifecycle Hooks in the Composition API
+
+data() => `ref()`, `reactive()`
+methods: => function doSmth() { ... }
+computed: => const val = computed()
+watch: => wathc(dep, (val, oldV) => {})
+provide: => provide(key, val), inject(key)
+
+This is the table of the composition API equivalents.
+
+There are lifecycle hooks though. How do you use them? Well you can import the functions
+for the respective hooks and just use them. However there two exceptions
+
+`beforeCreate`, `created` => There are no equivalents, `setup` itself should take
+the logic that these hooks would take
+
+`beforeMount, mounted` => `onBeforeMount, onMounted`
+`beforeUpdate, updated` => `onBeforeUpdate, onUpdated`
+`beforeUnmount, unmounted` => `onBeforeUnmount, onUnmounted`
+
+```
+import { computed, inject, onBeforeMount, onMounted, onBeforeUpdate, onUpdated, onBeforeUnmount, onUnmounted } from 'vue';
+
+export default {
+    props: ['firstName', 'lastName'],
+    setup(props) {
+        const uName = computed(() => {
+            return `${props.firstName} ${props.lastName}`;
+        })
+
+        const age = inject('userAge');
+        // context.emit(); // this.$emit('save-data', 1)
+
+        onBeforeMount(function() {
+            console.log('onBeforeMount');
+        });
+
+        onMounted(function() {
+            console.log('onMounted');
+        });
+
+        onBeforeUpdate(function() {
+            console.log('onBeforeUpdate');
+        });
+
+        onUpdated(function() {
+            console.log('onUpdated');
+        });
+
+        onBeforeUnmount(function() {
+            console.log('onBeforeUnmount');
+        });
+
+        onUnmounted(function() {
+            console.log('onUnmounted');
+        });
+
+        return { userName: uName, age };
+    }
+    // computed: {
+    //     userName() {
+    //         return `${this.firstName} ${this.lastName}`;
+    //     }
+    // }
+    // setup() {
+
+    // }
+}
+```
+And if you use the application and check the console.log you should see how the
+function callbacks are called and the logic is executed. This is how you register
+code that should be executed at different lifecycle stages through hooks.
+
+=== Migrating from Options API to Composition API - An Example Project
+
+We will download a project to then setup and check out. It's a simple application
+with users and projects assigned to them, with its own folder structure.
+
+The idea of the course is to migrate to the Composition API, because the whole project
+has been built to the Options API.
+
+=== Migrating a First Component.
+
+
