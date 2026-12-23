@@ -7960,3 +7960,37 @@ _This is the inverse relationship between bond prices and bond yields_
 
 Which, is "intuitive" enough, but also mathematically seems to follow the same
 thought.
+
+**Challenge**
+
+32. **Bond prices and yields** Write a spreadsheet program to construct a series
+of bond tables that show the present value of a bond given the coupon rate, maturity,
+and yield to maturity. Assume that coupon payments are semiannual and yields are
+compounded semiannually.
+
+Need to add assumptions.
+
+- 100$ coupons
+- Across 5 years
+
+Okay, yeah, I don't really know what the goal was with this specific exercise.
+But if you were to build a table with 3 bonds, each of them maturing at different
+times and with coupon rate and YTM being also different you would run into
+three archetypes for prices:
+
+- Below face value (3 years Maturity, Coupon 4%, YTM 5%)
+- Face value is the same (4 years Maturity, Coupon 5%, YTM 5%)
+- Above face value (5 years Maturity, Coupon 6%, YTM 5%)
+
+You could leverage Excel's financial formulas or do the gorilla way.
+
+In any case, all the parameters would influence the price, and it's only based
+on assumptions and the market that you will end up with a price. Which can
+totally be off, by whatever the reason that might be. It's interesting though
+to see how prices are affected by so many factors, and knowing these fundamentals,
+which are not intuitive and sort of mind bending, give you the tools for many
+different purposes (but I hate the books do not give that extra context nor mindset).
+In short this can be used when building financial models to prove a theory or idea,
+which should be but a small part of a whole proposal for a Buyout or Merger or
+juts a new financial instrument, or just advisory on financial matters to people
+with a lot of money / corpos.
