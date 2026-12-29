@@ -7994,3 +7994,148 @@ In short this can be used when building financial models to prove a theory or id
 which should be but a small part of a whole proposal for a Buyout or Merger or
 juts a new financial instrument, or just advisory on financial matters to people
 with a lot of money / corpos.
+
+33. **Price and spot interest rates** Find the arbitrage opportunity(ies). Assume
+for simplicity that coupons are paid annually. In each case, the face value of
+the bond is $1,000.
+
+Bond
+Maturity (years)
+Coupon ($)
+Price ($)
+A
+3
+   0
+751.30
+B
+4
+  50
+842.30
+C
+4
+120
+1,065.28   
+D
+4
+100
+980.57
+E
+3
+140
+1,120.12   
+F
+3
+  70
+1,001.62   
+G
+2
+    0
+834.00
+
+I know that the way to find arbitrage is by somehow pairing all the Bonds amongst
+themselves to see that if you short one and long another, by the end you will gain
+a difference on top of being able to pay the later maturing bond. Something like that?
+
+Correction
+
+_Note:_ I remember now, when trying to go for arbitrage, you need to find a way
+to cancel out cash flows, so that they are 0 - 0. And then a difference comes
+from either of them. The whole idea is to be able to represent the cashflow
+of a whatever Bond in terms of another bond(s).
+
+The way to find **systematically** these arbitrage opportunities. Is to derive
+combinations. This is done through a method called **cash-flow matrix analysis**
+
+_But you can also just try to guess_
+
+You basically make a whole table with all the Bonds and all the timelines, with
+each cash flow.
+
+For this exercise we would have **seven securities and four future payment periods**
+
+The goal here is: **find quantities of bonds that produce zero net future cash flows**
+
+Positive x: Buy (long)
+Negative x: Sell short
+
+For arbitrage, we want:
+
+Net cash flow in every future year = 0
+
+But we also want:
+
+Initial cash flow > 0
+
+This means: _we receive money today and have no net future payment obligations_
+
+When thinking about these exercises you would do this process:
+
+Problem A: Mathematics of replicatiojn
+
+Find portfolios that generate identical future cash flows.
+
+Problem B: Economics of arbitrage
+
+Determine whether those equivalent portfolios have different prices today.
+
+Arbitrage => Buy the cheaper portfolio, short the more expensive portfolio, and
+lock in the difference.
+
+So besides "eyeing" a combination a systematic way to find the actual combinations
+is by learning cash-flow matrix and null-space method, paired up with Gaussian
+elimination in order to identify free variables.
+
+The idea is to create such a system that will have 0 net future cash flows:
+
+```
+\[
+\begin{aligned}
+0x_A+50x_B+120x_C+100x_D+140x_E+70x_F+0x_G&=0\\
+0x_A+50x_B+120x_C+100x_D+140x_E+70x_F+1000x_G&=0\\
+1000x_A+50x_B+120x_C+100x_D+1140x_E+1070x_F+0x_G&=0\\
+0x_A+1050x_B+1120x_C+1100x_D&=0
+\end{aligned}
+\]
+```
+
+Notice how we are basically adding each period for all bonds.
+
+**There's a shortcut here though**
+
+We have 7 bonds (7 unknown quantities), 4 years of cash-flow constraints (4 equations)
+
+If the four equations are independent, then 7 - 4 = 3.
+
+Which means: **there are three independent ways to construct portfolios with zero
+future cash flows**
+
+And so, by doing Gaussian elimination (row reduction) on the cash flow matrix
+to find those three relationships.
+
+We have 3 possible arbitrage options:
+
+D = 2/7B + 5/7C
+
+A + 2.1C = 2.24B + E
+
+A + 1.05C = 1.12B + F
+
+_Note:_ Bond G doesn't appear in the relationship. Its $1,000 payment in year
+2 cannot be replicated by the other bonds without creating an unmatched payment
+in year 1 or year 2.
+
+With these relationships, and the prices, we can just replace and find the
+price differences:
+
+Relationship | First Side | Second side | Price difference
+
+1 | D = $980.57 | 2/7 B + 5/7 C = $1,001.57 | $21.00
+2 | A + 2.1 C = $2,988.39 | 2.24 B + E = $3,006.87 | $18.48
+3 | A + 1.05 C = $1,869.84 | 1.12 B + F = $1,945.00 | $75.15
+
+For each relationship => Buy the cheaper side and short the more expensive side.
+
+**Arbitrage is possible because cash flows are identical, and future payments
+cancel out**
+
+
