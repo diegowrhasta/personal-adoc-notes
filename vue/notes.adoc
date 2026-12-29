@@ -14440,4 +14440,204 @@ has been built to the Options API.
 
 === Migrating a First Component.
 
+We will start with `App.vue`.
+
+Quite simple, with an import of static data that works as dummy data.
+
+The idea is to replace `data()` and `methods` with the `setup` option. Which,
+as we know, is the key to using the Composition API.
+
+We can manage the data in an object and manage with a `ref` or `reactive` or
+separate properties. The course will use separated data.
+
+```
+export default {
+  components: {
+    UserList,
+    ProjectsList,
+  },
+  setup() {
+    const selectedUser = ref(null);
+    const activeUsers = USER_DATA;
+
+    function selectUser(uid) {
+      selectedUser.value = activeUsers.find((usr) => usr.id === uid);
+    }
+
+    return { selectedUser, activeUsers, selectUser };
+  },
+};
+```
+Quite simple in it? Something to highlight here is that because `activeUsers`
+will be static, so no need to change it, making it a `ref` object is sort of
+useless.
+
+The idea of migrating to the Composition API is literally the idea of eliminating
+options, and putting their equivalents in the `setup` method.
+
+After this refactor, the interaction should still behave the same, if it doesn't,
+you messed up.
+
+=== Migrating a Big Component
+
+`UserList.vue` is quite big, and paints a great use case to see how Composition
+can actually make things easier for us.
+
+`props` => Are not replaced by the Composition API, neither `components`.
+
+Again, `ref`, `reactive`, it's all up to you. Course will use `ref`, because apparently
+that's simplicity.
+
+[source, vue]
+----
+setup(props) {
+  const enteredSearchTerm = ref('');
+  const activeSearchTerm = ref('');
+
+  const availableUsers = computed(function () { <.>
+    let users = [];
+
+    if (activeSearchTerm.value) {
+      users = props.users.filter((usr) =>
+        usr.fullName.includes(activeSearchTerm.value)
+      );
+    } else if (props.users) {
+      users = props.users;
+    }
+
+    return users;
+  });
+
+  watch(enteredSearchTerm, function (newValue) { <.>
+    setTimeout(() => {
+      if (newValue === enteredSearchTerm.value) {
+        activeSearchTerm.value = newValue;
+      }
+    }, 300);
+  });
+
+  function updateSearch(val) {
+    enteredSearchTerm.value = val;
+  }
+
+  const sorting = ref(null);
+  const displayedUsers = computed(function () {
+    if (!sorting.value) {
+      return availableUsers.value; <.>
+    }
+
+    return availableUsers.value.slice().sort((u1, u2) => {
+      if (sorting.value === 'asc' && u1.fullName > u2.fullName) {
+        return 1;
+      } else if (sorting.value === 'asc') {
+        return -1;
+      } else if (sorting.value === 'desc' && u1.fullName > u2.fullName) {
+        return -1;
+      } else {
+        return 1;
+      }
+    });
+  });
+
+  function sort(mode) {
+    sorting.value = mode;
+  }
+
+  return { enteredSearchTerm, activeSearchTerm, sorting, availableUsers, displayedUsers, updateSearch, sort }; <.>
+},
+----
+<.> Never forget the `computed` function will receive a callback that is the
+calculating logic for the computed property and you can reference anything within
+context.
+<.> `watch` will have to attach itself to whatever variable is in context, and inside
+it can reference any other property you want.
+<.> Remember that computed properties are `ref` objects underneath, so be sure to
+access `value` when referring them, otherwise they will explode
+<.> And yes, by the end, you will return all the things that have to be exposed
+to the template.
+
+Notice how within this method, we got the ability to sort of break apart the code
+and group it by sub-goal, or category if you will. This helps organize ideas and
+readability improves.
+
+=== Migrating the Remaining Components
+
+You can look at all the other components and analyze whether migrating them
+to Composition would be fine.
+
+And you can might as well choose not to migrate components because it makes no
+sense, even if you keep Options API, everything should still wire up.
+
+```
+setup(props) {
+  const enteredSearchTerm = ref('');
+  const activeSearchTerm = ref('');
+
+  const availableProjects = computed(function () {
+    if (activeSearchTerm.value) {
+      return props.user.projects.filter((prj) =>
+        prj.title.includes(this.activeSearchTerm)
+      );
+    }
+
+    return props.user.projects;
+  });
+  const hasProjects = computed(function () {
+    return props.user.projects && availableProjects.value.length > 0;
+  });
+
+  function updateSearch(val) {
+    enteredSearchTerm.value = val; <.>
+  }
+
+  watch(enteredSearchTerm, function (val) {
+    setTimeout(() => {
+      if (val === enteredSearchTerm.value) {
+        this.activeSearchTerm = val;
+      }
+    }, 300);
+  });
+
+  watch(props, function () { <.>
+    enteredSearchTerm.value = '';
+  })
+
+  return { enteredSearchTerm, activeSearchTerm, hasProjects, availableProjects, updateSearch };
+},
+```
+<.> In short, be sure to always update all references with `.value`. From `this.xxx`
+this should almost always change to the former syntax. That's the key, otherwise,
+once you test, you will see how things are quite broken, because an object doesn't
+have some property, or you are referencing an object when it should be a specific
+property and so on.
+<.> You should watch `props`, objects, not values themselves. But you run into
+a problem, if you are watching multiple props, then any change on unrelated props
+that the watcher takes care of, will still trigger the computation. You can do
+this to get around it:
+
+```
+const { user } = toRefs(props);
+
+watch(enteredSearchTerm, function (val) {
+  setTimeout(() => {
+    if (val === enteredSearchTerm.value) {
+      this.activeSearchTerm = val;
+    }
+  }, 300);
+});
+
+watch(user, function () {
+  enteredSearchTerm.value = '';
+})
+```
+With `toRefs` which is a `vue` import, you will be able to get a "referencial"
+object to the respective props' property.
+
+With this, you won't get warnings when trying to watch `props.property1`.
+
+And that's it, this is Composition API.
+
+With the Options API, there are also patterns to still have a lot of reusable
+code that simplifies our lives. Again, Composition API is but an alternative,
+but there are always multiple alternatives to many things.
 
