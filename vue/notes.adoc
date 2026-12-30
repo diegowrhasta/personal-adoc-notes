@@ -14641,3 +14641,253 @@ With the Options API, there are also patterns to still have a lot of reusable
 code that simplifies our lives. Again, Composition API is but an alternative,
 but there are always multiple alternatives to many things.
 
+=== Routing, Params & The Composition API
+
+So, because we are going to Composition API our way into this. We will run
+perhaps into a problem:
+
+We used to access `this.$route` and `this.$router` with the Options API. But we
+don't have the global `this` object available anymore. So how do we deal programmatically
+with routes?
+
+There are two ways.
+
+- We can configure `this.$route` so that the dynamic segment is passed as a route
+prop.
+
+`props: true }`. This is on the route definition object.
+
+And from above, using components we can navigate to said route that receives
+a route parameter:
+
+```
+<router-link :to="`/products/${product.id}`">View Details</router-link>
+```
+
+Now we will address an issue that we already saw previously, and that is if from
+a route, we try to navigate to the same component through another route, if we
+don't wire correctly the idea of destroying the component and recreating it
+or at least triggering a state refresh so that we see the content change, it
+will seem as though we are stuck:
+
+```
+<template>
+  <section>
+    <h2>{{ title }}</h2>
+    <h3>${{ price }}</h3>
+    <p>{{ description }}</p>
+    <router-link to="/products/p2">Product 2</router-link>
+  </section>
+</template>
+
+<script>
+import { inject, computed } from 'vue';
+
+export default {
+  props: ['pid'],
+  setup(props) {
+    const products = inject('products');
+
+    const selectedProduct = computed(() =>
+      products.value.find(product => product.id === props.pid));
+
+    const title = computed(() => selectedProduct.value.title);
+    const price = computed(() => selectedProduct.value.price);
+    const description = computed(() => selectedProduct.value.description);
+
+    return { title, price, description };
+  },
+};
+</script>
+```
+And so here, if we introduce a `router-link` that navigates to the same component
+but with different details, with the Composition API, a good idea is to make all
+the properties `computed`. That way when the component detects that the state
+changed (because we navigated to the same route but with different data). And
+now it doesn't seem as though we got stuck in a previous screen.
+
+=== The Route & Router Objects and the Composition API
+
+Again, `this` doesn't exist in Composition API. However we can import something
+from `vue-router` that can help us.
+
+These are called `hooks`, or composibles. Which are written for the composition
+API. These functions internally typically use some composition API features like
+`ref`, `reactive`. The Vue router team give us a couple of composition functions
+which we can call inside of the `setup` method to get access to certain features
+that work nicely with the Composition API.
+
+```
+<script>
+import { inject, computed } from 'vue';
+import { useRoute } from 'vue-router';
+
+export default {
+  props: ['pid'],
+  setup() {
+    const products = inject('products');
+
+    const route = useRoute();
+
+    const selectedProduct = computed(() =>
+      products.value.find(product => product.id === route.params.pid));
+
+    const title = computed(() => selectedProduct.value.title);
+    const price = computed(() => selectedProduct.value.price);
+    const description = computed(() => selectedProduct.value.description);
+
+    return { title, price, description };
+  },
+};
+</script>
+```
+Notice how we can simply execute the `useRoute` hook. And we will get an object,
+which we can leverage to get route specific properties and methods. In this instance,
+we throw away the `props` that `setup` gets, and leverage the `route` object to
+retrieve the params from the route.
+
+On `AddProduct.vue` we can also leverage the router hook so we programmatically
+navigate to other places.
+
+```
+<script>
+import { ref, inject } from 'vue';
+import { useRouter } from 'vue-router';
+
+export default {
+  setup() {
+    const addProduct = inject('addProduct');
+
+    const router = useRouter();
+
+    const enteredTitle = ref('');
+    const enteredPrice = ref(null);
+    const enteredDescription = ref('');
+
+    function submitForm() {
+      addProduct({
+        title: enteredTitle,
+        description: enteredDescription,
+        price: enteredPrice,
+      });
+
+      router.push('/products');
+    }
+
+    return {
+      enteredTitle,
+      enteredPrice,
+      enteredDescription,
+      submitForm,
+    };
+  },
+};
+</script>
+```
+See, how we can get a `router` object, and then use a `push`. The route, the
+router works as before, however with the custom Composition functions from the
+`vue-router` library.
+
+=== Using Vuex with the Composition API
+
+Okay, new project. Download, install, run.
+
+How can we use Vuex with the Composition API?
+
+_There's probably a hook?_
+
+Yes
+
+```
+<template>
+  <button @click="inc">Increment</button>
+</template>
+
+<script>
+import { useStore } from 'vuex'
+
+export default {
+  setup() {
+    const store = useStore();
+
+    function inc() {
+      store.dispatch('increment');
+    }
+
+    return { inc };
+  },
+};
+</script>
+```
+We can retrieve through the hook an instance, and then trigger all the API methods
+we are familiar with.
+
+And lastly, when trying to hook into store's properties:
+
+```
+<template>
+  <h2>{{ counter }}</h2>
+</template>
+
+<script>
+import { computed } from 'vue';
+import { useStore } from 'vuex';
+
+
+export default {
+  setup() {
+    const store = useStore();
+
+    const counter = computed(() => {
+      return store.getters.counter;
+    });
+
+    return { counter };
+  },
+};
+</script>
+```
+The key here is that we need to put behind a `computed` property the reference to
+the store getter.
+
+=== Summary
+
+What & Why
+
+It's an **alternative** to the Options API: It uses `setup()` to expose logic/data
+to the template.
+
+It's a **function-based solution** that allows you to keep logically related
+code together.
+
+Data & Reactivity
+
+Data can be managed as `ref()`s (individual values or objects) or `reactive()`
+objects.
+
+Reactivity is a key concept - refs and reactive objects are `reactive`, their
+**nested values are not**.
+
+Methods, Computed, Watchers
+
+Methods become **regular functions** defined in `setup()`.
+**Computed** properties and **watchers** are **defined with imported functions**
+(from vue)
+
+The setup() Function
+
+The setup() function is called by Vue when the **component is created** -it
+**defined data + logic** for the template.
+
+setup() receives **two arguments** (automatically): `reactive props` and `context`
+(attrs, slots, emit()).
+
+**NOTE:** Again, this is optional. You can totally choose _not to use this_.
+But based on circumstance, chance, you might have to use it. So it's good to
+know it's a thing and how to get around it.
+
+== Reusing Functionality: Mixins & Custom Composition Functions
+
+=== Module Introduction
+
+
