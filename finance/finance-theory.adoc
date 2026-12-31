@@ -8138,4 +8138,180 @@ For each relationship => Buy the cheaper side and short the more expensive side.
 **Arbitrage is possible because cash flows are identical, and future payments
 cancel out**
 
+36. Prices and spot interest rates. Look one more time at Table 3.6
+
+a. Suppose you knew the bond prices but not the spot interest rates. Explain how
+you would calculate the spot rates. (Hint: You have four unknown spot rates, so you
+need four equations)
+b. Suppose that you could buy bond C in large quantities at $1,040 rather than
+at its equibilibrium price of $1,075.20. Show how you could make a zillion dollars
+without taking on any risk.
+
+Answers:
+
+a) A spot rate is the interest rate used to discount a single cash flow received
+at a particular future date.
+
+The general bond-pricing equation is:
+
+P = Sum Ct / (1 + st)^t
+
+Where:
+
+P = observed bond price
+Ct = cash flow at year t
+st = spot rate for year t
+
+We have four unknowns: s1, s2, s3, s4.
+
+Therefore, we need four independent equations.
+
+Step 1. Bond A: Solve for the 1-year spot rates
+
+Bond A has:
+
+- Year 1: $80
+- Year 2: $1,080
+
+Its price is $1,076.19.
+
+1076.19 = 80 / 1 + s1 + 1080 / (1 + s2)^2
+
+But this equation alone contains two unknowns. Instead we need the bonds with
+shorter maturities to bootstrap the rates first.
+
+The systematic bootstrap method is:
+
+. Find the 1-year spot rate using a 1-year zero-coupon bond.
+. Find the 2-year spot rate using a 2-year bond, after discounting its first
+cash flow with the known 1-year rate
+. Find the 3-year spot rate using a 3-year bond, after discounting the first
+cash flows with known rates
+. Repeat the 4-year spot rate
+
+_And there's an actual formula for this_
+
+This is called **bootstrapping** = You don't solve all four unknowns simultaneously
+by guessing. You solve them sequentially, using the previously calculated spot rates.
+
+b) Arbitrage when Bond C costs $1,040
+
+The equilibrium price of Bond C is $1,076.20, but you can purchase it for only
+$1,040.
+
+That means Bond C is undervalued by:
+
+1076.20 - 1040 = $36.20
+
+That already is a pretty good starting point to then demonstrate an actual risk-
+free strategy, not merely identify the price difference.
+
+First, understand Bond C's cash flows.
+
+Year | Cash flow
+1    | $80
+2    | $80
+3    | $80
+4    | $1,080
+
+We can then construct an identical set of future payments by purchasing zero-coupon
+bonds.
+
+**WHAT DOES THIS MEAN?**
+
+- **Short-sell** the individual zero-coupon bonds that collectively reproduce
+Bond C's future cash flows.
+
+**This takes place at Period 0**
+
+- Bond C: Buy it for $1,040
+- Replicating portfolio: Sell (short) the zero-coupon bonds that collectively
+cost $1,076.20
+
+The difference is the immediate profit.
+
+[IMPORTANT]
+====
+The short sale generates money today, but creates obligations to deliver money
+in the future.
+====
+
+Let's have a look at the mechanics of short-selling.
+
+Imagine a replicating portfolio consists of four zero-coupon bonds:
+
+**Bond** | **Maturity** | **Face value**
+
+ZCB 1    | 1 year       | $80
+ZCB 2    | 2 years      | $80
+ZCB 3    | 3 years      | $80
+ZCB 4    | 4 years      | $1,080
+
+**THE KEY:** You borrow these bonds from another investor and sell them in the market
+today. _In the mechanics of an investment bank, probably from the repo desk, maybe
+you ask them to construct a zero-coupon portfolio with this price? If they have
+it, Arbitrage?_
+
+At that point in time, you receive all the current market value for them:
+
+77.67 + 73.96 + 69.11 + 855.46 = $1,076.20
+
+At maturity, you must deliver the promised payments to the lenders (or otherwise
+settle your short positions). But you own Bond C, which pays you precisely those
+amounts. Therefore **Bond C finances all your future obligations**
+
+- A bond is a package of future cash flows.
+- A portfolio is a collection of these packages.
+- Selling a portfolio short means selling the packages today and taking responsibility
+for their future payments.
+- Arbitrage happens when you can sell one package for more than it costs to buy
+an equivalent package
+
+**One important practical qualification:** This is a theoretical frictionless-market
+arbitrage. In reality, borrowing securities, transaction costs, bid-ask spreads,
+collateral requirements and short-selling restrictions can affect whether the
+trade is feasible.
+
+_Going back to b)_
+
+Basically, through numbers we can construct an identical set of future payments
+by purchasing zero-coupon bonds:
+
+Year | Payment needed | Discount factor | Present value
+1    | $80            | 0.9709          | $77.67
+2    | $80            | 0.9246          | $73.96
+3    | $80            | 0.8638          | $69.11
+4    | $80            | 0.7921          | $855.46
+Total                                     $1,076.20
+
+This portfolio costs $1,076.20 and produces exactly the same cash flows as Bond C.
+
+Since Bond C costs $1,040, we should:
+
+- Buy Bond C for $1,040.
+- Short-sell the replicating portfolio for $1,076.20
+- Keep the difference
+
+_WHY IS THERE NO RISK?_
+
+Look at the future cash flows.
+
+- Bond C gives you $80, $80, $80, and $1,080.
+- Your short position in the replicating portfolio requires you to pay exactly
+$80, $80, $80 and $1,080.
+
+They cancel each other out.
+
+Which means, you have no remaining cash-flow exposure.
+
+**Law of One Price**
+
+_Two portfolios that generate identical future cash flows must have identical
+prices today,_ assuming equivalent credit and contractual characteristics and no
+market frictions.
+
+If their prices differ, you can buy the cheaper portfolio and sell the more expensive
+one.
+
+This is the foundation of fixed-income arbitrage.
 
